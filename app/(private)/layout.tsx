@@ -1,10 +1,14 @@
 import {
+  CoinsIcon,
   FileTextIcon,
+  FolderTreeIcon,
   LayoutDashboardIcon,
   ListIcon,
   ShieldCheckIcon,
+  TagIcon,
   TagsIcon,
   UsersIcon,
+  WalletIcon,
 } from "lucide-react"
 
 import { AppSidebar } from "@/components/app-sidebar"
@@ -18,6 +22,13 @@ const NAVIGATION: NavItem[] = [
     url: "/dashboard",
     featureKey: "dashboard",
     icon: <LayoutDashboardIcon />,
+  },
+  {
+    title: "Finance",
+    url: "/finance",
+    featureKey: "finance",
+    always: true,
+    icon: <WalletIcon />,
   },
   {
     title: "Posts",
@@ -44,6 +55,24 @@ const NAVIGATION: NavItem[] = [
     featureKey: "features",
     icon: <ListIcon />,
   },
+  {
+    title: "Finance Currencies",
+    url: "/admin/finance/currencies",
+    featureKey: "finance-admin",
+    icon: <CoinsIcon />,
+  },
+  {
+    title: "Finance Categories",
+    url: "/admin/finance/categories",
+    featureKey: "finance-admin",
+    icon: <FolderTreeIcon />,
+  },
+  {
+    title: "Finance Tags",
+    url: "/admin/finance/tags",
+    featureKey: "finance-admin",
+    icon: <TagIcon />,
+  },
 ]
 
 export default async function PrivateLayout({
@@ -54,8 +83,8 @@ export default async function PrivateLayout({
   const session = await requireSession()
   const permissions = await getPermissions(session.user.id)
   const enabledFeatures = new Set(permissions.features)
-  const navigation = NAVIGATION.filter((item) =>
-    enabledFeatures.has(item.featureKey)
+  const navigation = NAVIGATION.filter(
+    (item) => item.always || enabledFeatures.has(item.featureKey)
   )
 
   return (

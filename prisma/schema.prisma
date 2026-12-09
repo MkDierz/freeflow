@@ -23,6 +23,11 @@ model User {
   roles         UserRole[]
   posts         Post[]     @relation("PostAuthor")
 
+  financeWallets        FinanceWallet[]
+  financeUserCategories UserFinanceCategory[]
+  financeUserTags       UserFinanceTag[]
+  financeTransactions   FinanceTransaction[]
+
   @@unique([email])
   @@map("user")
 }
@@ -197,4 +202,159 @@ model PostVisitorDaily {
 
   @@id([postId, date, visitorId])
   @@index([date])
+}
+
+// ---------------------------------------------------------------------------
+// Finance tracker
+//
+// Money is stored as DECIMAL(19, 4) and only ever manipulated with Prisma
+// Decimal server-side; it crosses the server/client boundary as strings.
+// Wallet.balance is a cached value updated atomically inside the same
+// transaction as every transaction mutation:
+//   balance = initialBalance + sum(signed transaction amounts)
+// Invariants enforced in the DB (partial unique indexes appended to the
+// migration SQL, since Prisma cannot express them):
+//   - at most one FinanceWallet with isMain = true per user
+//   - at most one FinanceCurrency with isDefault = true
+// ---------------------------------------------------------------------------
+
+enum FinanceTransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+  ADJUSTMENT
+}
+
+enum FinanceDirection {
+  INFLOW
+  OUTFLOW
+}
+
+model FinanceCurrency {
+  id            String          @id @default(cuid())
+  code          String          @unique
+  name          String
+  symbol        String
+  decimalPlaces Int             @default(2)
+  isActive      Boolean         @default(true)
+  isDefault     Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  wallets       FinanceWallet[]
+
+  @@index([isActive])
+}
+
+model FinanceWallet {
+  id             String               @id @default(cuid())
+  userId         String
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currencyId     String
+  currency       FinanceCurrency      @relation(fields: [currencyId], references: [id], onDelete: Restrict)
+  name           String
+  balance        Decimal              @default(0) @db.Decimal(19, 4)
+  initialBalance Decimal              @default(0) @db.Decimal(19, 4)
+  isMain         Boolean              @default(false)
+  archivedAt     DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  transactions   FinanceTransaction[]
+
+  @@index([userId, isMain])
+  @@index([userId, archivedAt])
+  @@index([currencyId])
+}
+
+model FinanceCategory {
+  id        String            @id @default(cuid())
+  // Canonical normalized name: trimmed, whitespace-collapsed, lowercase.
+  name      String
+  // `"${parentId ?? "__root__"}|${name}"` — unique so roots and subcategories
+  // enforce `(name, parentId)` uniqueness uniformly (Postgres NULLs would
+  // otherwise let duplicate roots through) and find-or-create can upsert.
+  nameKey   String            @unique
+  parentId  String?
+  parent    FinanceCategory?  @relation("FinanceCategoryParent", fields: [parentId], references: [id], onDelete: Restrict)
+  children  FinanceCategory[] @relation("FinanceCategoryParent")
+  isSystem  Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  userCategories UserFinanceCategory[]
+  transactions   FinanceTransaction[]
+
+  @@index([parentId])
+}
+
+model UserFinanceCategory {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   FinanceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  isHidden   Boolean         @default(false)
+  createdAt  DateTime        @default(now())
+
+  @@unique([userId, categoryId])
+  @@index([categoryId])
+}
+
+model FinanceTag {
+  id        String   @id @default(cuid())
+  // Canonical slug: lowercase, non-alphanumerics collapsed to single hyphens.
+  slug      String   @unique
+  isSystem  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userTags     UserFinanceTag[]
+  transactions FinanceTransactionTag[]
+}
+
+model UserFinanceTag {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       FinanceTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([userId, tagId])
+  @@index([tagId])
+}
+
+model FinanceTransaction {
+  id              String                  @id @default(cuid())
+  userId          String
+  user            User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId        String
+  wallet          FinanceWallet           @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  categoryId      String
+  category        FinanceCategory         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  type            FinanceTransactionType
+  direction       FinanceDirection
+  // Always a positive magnitude; sign comes from `direction`.
+  amount          Decimal                 @db.Decimal(19, 4)
+  transferGroupId String?
+  note            String?
+  occurredAt      DateTime
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  tags            FinanceTransactionTag[]
+
+  @@index([userId, occurredAt])
+  @@index([walletId, occurredAt])
+  @@index([categoryId])
+  @@index([transferGroupId])
+  @@index([userId, type])
+}
+
+model FinanceTransactionTag {
+  transactionId String
+  transaction   FinanceTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  tagId         String
+  tag           FinanceTag         @relation(fields: [tagId], references: [id], onDelete: Restrict)
+
+  @@id([transactionId, tagId])
+  @@index([tagId])
 }

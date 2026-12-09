@@ -34,7 +34,7 @@ SEED_ADMIN_PASSWORD='choose-a-password' bun run db:seed
 bun run dev            # http://localhost:3000
 ```
 
-`db:migrate` applies migrations to your Postgres database (via `DIRECT_URL`) and generates the Prisma client. The seed creates roles/features, an admin user (`SEED_ADMIN_EMAIL`, required — the seed throws if it is unset), and sample content. `SEED_ADMIN_PASSWORD` is required only when the seed admin doesn't exist yet.
+`db:migrate` applies migrations to your Postgres database (via `DIRECT_URL`) and generates the Prisma client. The seed creates roles/features, an admin user (`SEED_ADMIN_EMAIL`, required — the seed throws if it is unset), sample content, and finance reference data (currencies with IDR as default, system categories/tags, and the seed admin's main wallet). `SEED_ADMIN_PASSWORD` is required only when the seed admin doesn't exist yet.
 
 Production:
 

@@ -1,5 +1,7 @@
 import { auth } from "../lib/auth"
 import { prisma } from "../lib/db"
+import { ensureFinanceSetup } from "../lib/finance/ledger"
+import { categoryNameKey } from "../lib/finance/normalize"
 
 function getRequiredAdminEmail(): string {
   const email = process.env.SEED_ADMIN_EMAIL?.trim()
@@ -56,6 +58,11 @@ async function seedRolesAndFeatures() {
       name: "Feature Management",
       description: "View seeded application features",
     },
+    {
+      key: "finance-admin",
+      name: "Finance Admin",
+      description: "Manage finance currencies, categories and tags",
+    },
   ]
 
   for (const featureDef of [...sharedFeatureDefs, ...adminFeatureDefs]) {
@@ -111,6 +118,125 @@ async function seedAdmin() {
   return admin
 }
 
+async function seedFinanceReferenceData() {
+  const currencyDefs = [
+    {
+      code: "IDR",
+      name: "Indonesian Rupiah",
+      symbol: "Rp",
+      decimalPlaces: 0,
+      isDefault: true,
+    },
+    {
+      code: "USD",
+      name: "US Dollar",
+      symbol: "$",
+      decimalPlaces: 2,
+      isDefault: false,
+    },
+    {
+      code: "EUR",
+      name: "Euro",
+      symbol: "€",
+      decimalPlaces: 2,
+      isDefault: false,
+    },
+  ]
+
+  for (const def of currencyDefs) {
+    const existing = await prisma.financeCurrency.findUnique({
+      where: { code: def.code },
+    })
+    if (!existing) {
+      await prisma.financeCurrency.create({
+        data: { ...def, isActive: true },
+      })
+    } else {
+      // Preserve admin-chosen activation/default on re-seed.
+      await prisma.financeCurrency.update({
+        where: { id: existing.id },
+        data: {
+          name: def.name,
+          symbol: def.symbol,
+          decimalPlaces: def.decimalPlaces,
+        },
+      })
+    }
+  }
+  const defaultCount = await prisma.financeCurrency.count({
+    where: { isDefault: true },
+  })
+  if (defaultCount === 0) {
+    await prisma.financeCurrency.update({
+      where: { code: "IDR" },
+      data: { isDefault: true, isActive: true },
+    })
+  }
+
+  const categoryTree: Array<{ name: string; children?: string[] }> = [
+    { name: "adjustment" },
+    { name: "transfer" },
+    {
+      name: "client work",
+      children: ["retainer", "project milestone", "consulting"],
+    },
+    {
+      name: "operations",
+      children: ["software", "hardware", "hosting", "office"],
+    },
+    {
+      name: "taxes & fees",
+      children: ["income tax", "platform fee", "bank fee"],
+    },
+    {
+      name: "personal",
+      children: ["food & dining", "travel", "utilities"],
+    },
+  ]
+
+  for (const root of categoryTree) {
+    const rootKey = categoryNameKey(null, root.name)
+    const rootCategory = await prisma.financeCategory.upsert({
+      where: { nameKey: rootKey },
+      create: {
+        name: root.name,
+        nameKey: rootKey,
+        parentId: null,
+        isSystem: true,
+      },
+      update: { isSystem: true },
+    })
+    for (const childName of root.children ?? []) {
+      const childKey = categoryNameKey(rootCategory.id, childName)
+      await prisma.financeCategory.upsert({
+        where: { nameKey: childKey },
+        create: {
+          name: childName,
+          nameKey: childKey,
+          parentId: rootCategory.id,
+          isSystem: true,
+        },
+        update: { isSystem: true },
+      })
+    }
+  }
+
+  const tagSlugs = [
+    "tax-deductible",
+    "reimbursable",
+    "recurring",
+    "urgent",
+    "invoice-paid",
+  ]
+  for (const slug of tagSlugs) {
+    await prisma.financeTag.upsert({
+      where: { slug },
+      create: { slug, isSystem: true },
+      update: { isSystem: true },
+    })
+  }
+}
+
 async function seedSampleContent(adminId: string | null) {
   const tagDefs = [
     { name: "Next.js", slug: "nextjs" },
@@ -156,6 +282,8 @@ async function seedSampleContent(adminId: string | null) {
 
 async function main() {
   const admin = await seedAdmin()
+  await seedFinanceReferenceData()
+  await ensureFinanceSetup(admin.id)
   await seedSampleContent(admin.id)
 }
 

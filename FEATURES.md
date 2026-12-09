@@ -82,10 +82,25 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 
 - Read-only table of registered features (key, name, description, mapped roles) with search. Features are **created only by the seeder** — there is intentionally no create/edit UI.
 
+## Finance (`/finance`, any signed-in user)
+
+Personal finance tracker, isolated per user (server checks the session user on every read/mutation; no role/feature needed). Lazy setup on first visit: a main wallet in the default currency plus links to all system categories/tags — this also covers users registered before finance existed.
+
+- **Overview (`/finance`)**: wallet cards (balance, main/archived badges, initial balance, transaction count) with per-wallet actions, archived wallets section, and a **this-month summary per currency** (income, expenses, net excluding transfers; adjustments shown separately).
+- **Wallets (`/finance/wallets`, `/new`, `/[id]/edit`)**: create (active currency, initial balance at the currency's scale, optional make-main), edit name (currency immutable; initial balance locked once transactions exist), **Set main** (exactly one main wallet; the main wallet cannot be archived), **Archive/Restore**, and **Adjust balance** (enter the real-world balance; the delta is booked as an Adjustment transaction in the system `adjustment` category). Negative balances are allowed (overdraft/credit tracking).
+- **Transactions (`/finance/transactions`, `/new?mode=transfer`, `/[id]/edit`)**: server table with search on note, wallet/type/category filters (a parent category includes its subcategories), multi-tag filter (OR default, AND toggle), date-range filter, sorting, offset pagination — all state in URL params. **Summary cards** above the table follow the same filters per currency, exclude transfers from income/expense, and toggle whether adjustments fold into Net. Create/edit income, expenses, and wallet-to-wallet **transfers** (paired legs; same-currency amounts may be implicit, cross-currency amounts entered per leg); edit/delete rules enforced server-side (transfer wallets frozen; deleting either leg deletes both; adjustments keep their wallet/category). Categories can be created inline in the form (root or subcategory). Amounts are entered per currency scale and stored as `DECIMAL(19, 4)`; transaction times are SITE_TIMEZONE wall-clock.
+- **Categories (`/finance/categories`)**: your visible category tree (roots + subcategories, max depth 2) with transaction counts; create root/subcategory; hide/unhide (hidden parents hide their subcategories too). The system Transfer/Adjustment categories cannot be hidden. Master category definitions are shared across users (admin-managed below); users can only create and hide/unhide their links.
+
+## Admin: Finance reference data (`/admin/finance/*`, feature `finance-admin`)
+
+- **Currencies**: table (code, name, symbol, decimal places, wallet count, Default/Active badges) with create/edit forms. Exactly one default currency (used for new users' main wallets; seeded default IDR); the default must stay active. Deletion is blocked while any wallet uses the currency — deactivate instead.
+- **Categories**: master list (roots with indented subcategories) with rename/reparent (max depth 2) and delete. System categories cannot be deleted; Transfer/Adjustment cannot be renamed or moved; categories with subcategories or transactions cannot be deleted. No merge in v1.
+- **Tags**: master slug list with rename and delete-unreferenced.
+
 ## Access control model
 
 - Many-to-many `UserRole` and `RoleFeature`. Effective permissions come from **enabled** roles only (disabled roles/users keep their links but grant nothing) via `getPermissions`.
-- Feature keys: `posts`, `tags`, `dashboard`, `users`, `roles`, `features`. Sidebar entries and every `/admin/*` page + mutation check these server-side (`requireFeature` / `requireWriterFeature`); hiding nav is never the enforcement.
+- Feature keys: `posts`, `tags`, `dashboard`, `users`, `roles`, `features`, `finance-admin`. Sidebar entries and every `/admin/*` page + mutation check these server-side (`requireFeature` / `requireWriterFeature`); hiding nav is never the enforcement. Personal finance (`/finance/*`) is the exception: any signed-in, non-disabled user reaches it via `requireSession` + per-user ownership checks, and its sidebar entry is always shown.
 - Seeded roles: `admin` (all features, all posts) and `writter` (spelling intentional: dashboard + own posts + shared tags).
 - Tag deletion ownership guard and post ownership scoping as described above.
 
@@ -93,7 +108,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 
 - **PostgreSQL on Supabase** via Prisma: `DATABASE_URL` (transaction pooler, runtime) + `DIRECT_URL` (session pooler, migrations). Single baseline migration in `prisma/migrations`.
 - **Better Auth** with Prisma adapter (`publicName` additional field), email/password.
-- **Seed** (`bun run db:seed`): features, `admin`/`writter` roles + feature mappings, admin user (password from `SEED_ADMIN_PASSWORD` when creating), sample post + tags.
+- **Seed** (`bun run db:seed`): features, `admin`/`writter` roles + feature mappings, admin user (password from `SEED_ADMIN_PASSWORD` when creating), sample post + tags, finance currencies (IDR default, USD, EUR), system categories/tags, and the seed admin's main wallet.
 - **Legacy redirects**: `/blog*` → `/posts*`, `/admin/blogs*` → `/admin/posts*` (308, query strings preserved).
 - **Views analytics**: lifetime per-post counts in `PostStat`; daily rollups in `PostDailyStat` (views + unique views per post per calendar day, `@db.Date` in `SITE_TIMEZONE`, default `Asia/Jakarta`). A view is recorded by the public post page tracker (30-minute per-slug client cooldown) with an anonymous `localStorage` visitor UUID validated server-side; uniqueness is claimed server-side via `PostVisitorDaily` (first visit per post per day), so uniques are 1 per browser id per post per day. Invalid/missing visitor ids still count as views but never as uniques. Daily history starts at deploy (lifetime `PostStat` totals include earlier views). Charts shown on the dashboard and each post's edit page.
 - **Theming**: light/dark via `next-themes`, Tailwind v4 semantic tokens.
@@ -104,3 +119,4 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 - Relative/local cover-image and canonical URLs (validation accepts absolute HTTP(S) only).
 - Strict 150–160-char excerpt target (current max is 300; `seoDescription` caps at 160).
 - Automated tests / CI (none configured; verification is lint + typecheck + build + manual browser checks).
+- Finance category/tag **merge** (admin repointing) — deferred; v1 admin supports rename/reparent/delete-unused only.

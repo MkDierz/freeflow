@@ -7,7 +7,13 @@ import { prisma } from "@/lib/db"
 const ADMIN_ROLE = "admin"
 
 export type FeatureKey =
-  "posts" | "tags" | "dashboard" | "users" | "roles" | "features"
+  | "posts"
+  | "tags"
+  | "dashboard"
+  | "users"
+  | "roles"
+  | "features"
+  | "finance-admin"
 
 async function getSession() {
   return auth.api.getSession({ headers: await headers() })

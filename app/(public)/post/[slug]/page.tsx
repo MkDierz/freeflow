@@ -1,0 +1,173 @@
+import type { Metadata } from "next"
+import Image from "next/image"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+
+import { ArrowLeftIcon } from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import { PostViewTracker } from "@/components/post-view-tracker"
+import { ArticleJsonLd } from "@/components/seo/article-json-ld"
+import { sanitizeRichText } from "@/lib/content"
+import { getPostAuthorName } from "@/lib/post-author"
+import {
+  getPublishedPostBySlug,
+  getPublishedPostSlugs,
+} from "@/lib/public-posts"
+import { getSiteUrl } from "@/lib/site"
+
+export const revalidate = 60
+
+type PageProps = { params: Promise<{ slug: string }> }
+
+function renderedDate(value: Date | null, label: string) {
+  if (!value) return null
+  const iso = value.toISOString()
+  return (
+    <p className="text-sm text-muted-foreground">
+      {label}{" "}
+      <time dateTime={iso}>
+        {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(value)}
+      </time>
+    </p>
+  )
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params
+  const post = await getPublishedPostBySlug(slug)
+  if (!post) return {}
+
+  const siteUrl = getSiteUrl()
+  const title = post.seoTitle || post.title
+  const description = post.seoDescription || post.excerpt
+  const canonical = post.canonicalUrl || `/post/${post.slug}`
+  const absoluteCanonical = canonical.startsWith("http")
+    ? canonical
+    : `${siteUrl}${canonical.startsWith("/") ? "" : "/"}${canonical}`
+  const tags = post.tags.map((item) => item.tag.name)
+  const authorName = getPostAuthorName(post)
+  const images = post.coverImage
+    ? [{ url: post.coverImage, alt: post.coverImageAlt || post.title }]
+    : []
+
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: absoluteCanonical },
+    robots: { index: !post.noIndex, follow: !post.noIndex },
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      url: absoluteCanonical,
+      publishedTime: post.publishedAt?.toISOString(),
+      modifiedTime: post.updatedAt.toISOString(),
+      tags,
+      images,
+      authors: [authorName],
+    },
+    twitter: { title, description, images },
+  }
+}
+
+export async function generateStaticParams() {
+  const posts = await getPublishedPostSlugs()
+  return posts.map((post) => ({ slug: post.slug }))
+}
+
+export default async function PostPage({ params }: PageProps) {
+  const { slug } = await params
+  const post = await getPublishedPostBySlug(slug)
+  if (!post) notFound()
+
+  const siteUrl = getSiteUrl()
+  const canonical = post.canonicalUrl || `/post/${post.slug}`
+  const absoluteCanonical = canonical.startsWith("http")
+    ? canonical
+    : `${siteUrl}${canonical.startsWith("/") ? "" : "/"}${canonical}`
+  const description = post.seoDescription || post.excerpt
+  const authorName = getPostAuthorName(post)
+  const tags = post.tags.map((item) => item.tag.name)
+  const articleImage = post.coverImage
+    ? post.coverImage.startsWith("http")
+      ? post.coverImage
+      : `${siteUrl}${post.coverImage.startsWith("/") ? "" : "/"}${post.coverImage}`
+    : undefined
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description,
+    image: articleImage ? [articleImage] : [],
+    datePublished: post.publishedAt?.toISOString(),
+    dateModified: post.updatedAt.toISOString(),
+    author: { "@type": "Person", name: authorName },
+    keywords: tags.join(", "),
+    mainEntityOfPage: absoluteCanonical,
+    url: absoluteCanonical,
+    articleBody: post.content,
+  }
+
+  return (
+    <article className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 md:py-12 lg:px-6">
+      <Link
+        href="/posts"
+        className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeftIcon aria-hidden="true" className="size-4" />
+        Back to posts
+      </Link>
+      <PostViewTracker slug={post.slug} />
+      <ArticleJsonLd data={jsonLd} />
+      <header className="flex flex-col gap-4">
+        {post.coverImage ? (
+          <div className="relative aspect-video w-full overflow-hidden rounded-xl border">
+            <Image
+              src={post.coverImage}
+              alt={post.coverImageAlt || post.title}
+              fill
+              loading="eager"
+              fetchPriority="high"
+              sizes="(min-width: 768px) 768px, 100vw"
+              className="object-cover"
+            />
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+            {post.title}
+          </h1>
+          <p className="text-muted-foreground">{post.excerpt}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm text-muted-foreground">
+              Written by {authorName}
+            </span>
+            {renderedDate(post.publishedAt, "Published")}
+            {renderedDate(post.updatedAt, "Updated")}
+          </div>
+          {post.tags.length ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {post.tags.map((item) => (
+                <Badge
+                  key={item.tag.id}
+                  variant="outline"
+                  render={<Link href={`/posts?tag=${item.tag.slug}`} />}
+                >
+                  {item.tag.name}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </header>
+      <div
+        className="prose max-w-none"
+        dangerouslySetInnerHTML={{ __html: sanitizeRichText(post.content) }}
+      />
+    </article>
+  )
+}

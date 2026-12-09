@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String     @id
+  name          String
+  publicName    String?
+  email         String
+  emailVerified Boolean    @default(false)
+  image         String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  disabled      Boolean    @default(false)
+  sessions      Session[]
+  accounts      Account[]
+  roles         UserRole[]
+  posts         Post[]     @relation("PostAuthor")
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Role {
+  id          String        @id @default(cuid())
+  key         String        @unique
+  name        String
+  description String?
+  disabled    Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @default(now())
+  users       UserRole[]
+  features    RoleFeature[]
+}
+
+model Feature {
+  id          String        @id @default(cuid())
+  key         String        @unique
+  name        String
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @default(now())
+  roles       RoleFeature[]
+}
+
+model UserRole {
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleId String
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_role")
+}
+
+model RoleFeature {
+  roleId    String
+  role      Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  featureId String
+  feature   Feature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, featureId])
+  @@index([featureId])
+  @@map("role_feature")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Post {
+  id             String             @id @default(cuid())
+  title          String
+  slug           String             @unique
+  content        String
+  excerpt        String
+  published      Boolean            @default(false)
+  noIndex        Boolean            @default(false)
+  seoTitle       String?
+  seoDescription String?
+  coverImage     String?
+  coverImageAlt  String?
+  canonicalUrl   String?
+  authorId       String?
+  author         User?              @relation("PostAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  publishedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @default(now())
+  tags           PostTag[]
+  stat           PostStat?
+  dailyStats     PostDailyStat[]
+  visitorDailies PostVisitorDaily[]
+
+  @@index([published])
+  @@index([noIndex])
+  @@index([publishedAt])
+  @@index([updatedAt])
+  @@index([authorId])
+}
+
+model Tag {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+  posts       PostTag[]
+}
+
+model PostTag {
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tagId  String
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@index([tagId])
+  @@index([postId])
+}
+
+model PostStat {
+  postId       String    @id
+  post         Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  views        Int       @default(0)
+  lastViewedAt DateTime?
+}
+
+model PostDailyStat {
+  id          String   @id @default(cuid())
+  postId      String
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  views       Int      @default(0)
+  uniqueViews Int      @default(0)
+
+  @@unique([postId, date])
+  @@index([date])
+}
+
+model PostVisitorDaily {
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  visitorId String
+
+  @@id([postId, date, visitorId])
+  @@index([date])
+}

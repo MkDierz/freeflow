@@ -21,7 +21,11 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
-export function LoginForm() {
+export function LoginForm({
+  callbackPath = "/dashboard",
+}: {
+  callbackPath?: string
+}) {
   const router = useRouter()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -35,14 +39,14 @@ export function LoginForm() {
     const result = await authClient.signIn.email({
       email,
       password,
-      callbackURL: "/dashboard",
+      callbackURL: callbackPath,
     })
     setIsPending(false)
     if (result.error) {
       setError(result.error.message ?? "Unable to log in.")
       return
     }
-    router.push("/dashboard")
+    router.push(callbackPath)
     router.refresh()
   }
 
@@ -93,7 +97,15 @@ export function LoginForm() {
               </Button>
               <FieldDescription className="text-center">
                 Don&apos;t have an account?{" "}
-                <Link href="/register">Sign up</Link>
+                <Link
+                  href={
+                    callbackPath !== "/dashboard"
+                      ? `/register?next=${encodeURIComponent(callbackPath)}`
+                      : "/register"
+                  }
+                >
+                  Sign up
+                </Link>
               </FieldDescription>
             </Field>
           </FieldGroup>

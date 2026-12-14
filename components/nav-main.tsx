@@ -14,6 +14,8 @@ export type NavItem = {
   title: string
   url: string
   featureKey: string
+  /** Visible when the user has ANY of these features (defaults to featureKey). */
+  featureKeys?: readonly string[]
   icon: ReactNode
   group?: string
   /** Platform super-admin only (above company tenancy). */
@@ -26,7 +28,7 @@ export function NavMain({ navigation }: { navigation: NavItem[] }) {
       <SidebarGroupContent className="flex flex-col gap-2">
         <SidebarMenu>
           {navigation.map((item) => (
-            <SidebarMenuItem key={item.url}>
+            <SidebarMenuItem key={`${item.title}-${item.url}`}>
               <SidebarMenuButton
                 tooltip={item.title}
                 render={<a href={item.url} />}

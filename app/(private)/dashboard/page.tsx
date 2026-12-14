@@ -1,9 +1,13 @@
+import Link from "next/link"
+
 import { SectionCards } from "@/components/section-cards"
 import { SiteHeader } from "@/components/site-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ViewsChart } from "@/components/views-chart"
 import { getSiteDailyViews, parseAnalyticsRange } from "@/lib/analytics"
 import { requireFeature } from "@/lib/auth-session"
+import { prisma } from "@/lib/db"
 import type { RawSearchParams } from "@/lib/table-query"
 
 export default async function Page({
@@ -16,6 +20,36 @@ export default async function Page({
   const adminRequired = query["admin-required"] === "1"
   const range = parseAnalyticsRange(query.range)
   const dailyViews = await getSiteDailyViews(range, session.companyId)
+  const commerceFeatures = session.tenant.features.filter((f) =>
+    ["orders", "tasks", "payments"].includes(f)
+  )
+  const commerceCounts = commerceFeatures.length
+    ? await Promise.all([
+        prisma.order.count({
+          where: {
+            companyId: session.companyId,
+            status: { in: ["BOOKED", "IN_PROGRESS"] },
+          },
+        }),
+        prisma.order.count({
+          where: {
+            companyId: session.companyId,
+            paymentStatus: "PAYMENT_CLAIMED",
+          },
+        }),
+        prisma.orderTask.count({
+          where: {
+            companyId: session.companyId,
+            assigneeMembershipId: session.membershipId,
+            dueAt: { lt: new Date() },
+            status: { notIn: ["DONE", "CANCELLED"] },
+          },
+        }),
+        prisma.orderTask.count({
+          where: { companyId: session.companyId, status: "BLOCKED" },
+        }),
+      ])
+    : null
 
   return (
     <>
@@ -41,6 +75,45 @@ export default async function Page({
               />
             </div>
             <SectionCards companyId={session.companyId} />
+            {commerceCounts ? (
+              <div className="grid gap-4 px-4 sm:grid-cols-2 lg:grid-cols-4 lg:px-6">
+                {[
+                  {
+                    label: "Active orders",
+                    value: commerceCounts[0],
+                    href: "/admin/orders?status=IN_PROGRESS",
+                  },
+                  {
+                    label: "Payments to verify",
+                    value: commerceCounts[1],
+                    href: "/admin/orders?paymentStatus=PAYMENT_CLAIMED",
+                  },
+                  {
+                    label: "My overdue tasks",
+                    value: commerceCounts[2],
+                    href: "/admin/tasks?scope=overdue",
+                  },
+                  {
+                    label: "Blocked tasks",
+                    value: commerceCounts[3],
+                    href: "/admin/tasks?scope=blocked",
+                  },
+                ].map((stat) => (
+                  <Link key={stat.label} href={stat.href} className="block">
+                    <Card className="hover:bg-accent/40">
+                      <CardHeader>
+                        <CardTitle className="text-sm font-medium text-muted-foreground">
+                          {stat.label}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <p className="text-2xl font-semibold">{stat.value}</p>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

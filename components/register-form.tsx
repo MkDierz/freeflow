@@ -21,7 +21,11 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
-export function RegisterForm() {
+export function RegisterForm({
+  callbackPath = "/dashboard",
+}: {
+  callbackPath?: string
+}) {
   const router = useRouter()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -42,14 +46,14 @@ export function RegisterForm() {
       name,
       email,
       password,
-      callbackURL: "/dashboard",
+      callbackURL: callbackPath,
     })
     setIsPending(false)
     if (result.error) {
       setError(result.error.message ?? "Unable to create account.")
       return
     }
-    router.push("/dashboard")
+    router.push(callbackPath)
     router.refresh()
   }
 
@@ -131,7 +135,16 @@ export function RegisterForm() {
                 {isPending ? "Creating account…" : "Create Account"}
               </Button>
               <FieldDescription className="px-6 text-center">
-                Already have an account? <Link href="/login">Sign in</Link>
+                Already have an account?{" "}
+                <Link
+                  href={
+                    callbackPath !== "/dashboard"
+                      ? `/login?next=${encodeURIComponent(callbackPath)}`
+                      : "/login"
+                  }
+                >
+                  Sign in
+                </Link>
               </FieldDescription>
             </Field>
           </FieldGroup>

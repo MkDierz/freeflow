@@ -8,6 +8,7 @@ import { PublicPostCard } from "@/components/public-post-card"
 import { PublicPostFilters } from "@/components/public-post-filters"
 import { Button } from "@/components/ui/button"
 import { companyDisplayName, resolveCompanyBlog } from "@/lib/company-blog"
+import { resolveCompanyStore } from "@/lib/commerce/queries"
 import {
   getPublishedPosts,
   getPublishedTagOptions,
@@ -46,9 +47,10 @@ export default async function CompanyBlogPage({
 
   const rawSearchParams = await searchParams
   const query = parsePublicPostsQuery(rawSearchParams)
-  const [result, tagOptions] = await Promise.all([
+  const [result, tagOptions, store] = await Promise.all([
     getPublishedPosts(query, 9, company.id),
     getPublishedTagOptions(company.id),
+    resolveCompanyStore(company.slug),
   ])
 
   const basePath = `/company/${company.slug}`
@@ -80,6 +82,17 @@ export default async function CompanyBlogPage({
         <p className="text-muted-foreground">
           {result.total} {result.total === 1 ? "post" : "posts"}
         </p>
+        {store ? (
+          <div>
+            <Button
+              variant="outline"
+              render={<Link href={`/company/${company.slug}/shop`} />}
+              nativeButton={false}
+            >
+              Visit our shop
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <Suspense

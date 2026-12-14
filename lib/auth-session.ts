@@ -17,6 +17,10 @@ export type FeatureKey =
   | "finance-admin"
   | "company-settings"
   | "companies"
+  | "offerings"
+  | "orders"
+  | "tasks"
+  | "payments"
 
 export type TenantCompany = {
   id: string
@@ -161,6 +165,12 @@ export async function requireWriterFeature(
 
 export async function requireFinanceFeature(): Promise<AuthedTenant> {
   return requireFeature("finance")
+}
+
+export async function requireCommerceFeature(
+  featureKey: "offerings" | "orders" | "tasks" | "payments"
+): Promise<AuthedTenant> {
+  return requireFeature(featureKey)
 }
 
 export async function requirePlatformAdmin(): Promise<PlatformSession> {

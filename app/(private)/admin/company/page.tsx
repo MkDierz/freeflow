@@ -1,13 +1,33 @@
 import { CompanySettingsForm } from "@/components/company-settings-form"
+import { StoreSettingsForm } from "@/components/store-settings-form"
 import { SiteHeader } from "@/components/site-header"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { requireFeature } from "@/lib/auth-session"
+import { getSettingsFormData } from "@/lib/commerce/queries"
 import { prisma } from "@/lib/db"
 
 export default async function CompanySettingsPage() {
   const session = await requireFeature("company-settings")
-  const company = await prisma.company.findUniqueOrThrow({
-    where: { id: session.companyId },
-  })
+  const [company, store] = await Promise.all([
+    prisma.company.findUniqueOrThrow({
+      where: { id: session.companyId },
+    }),
+    getSettingsFormData(session.companyId),
+  ])
+
+  const categoryById = new Map(store.categories.map((c) => [c.id, c]))
+  const categoryOptions = store.categories.map((c) => ({
+    id: c.id,
+    label: c.parentId
+      ? `${categoryById.get(c.parentId)?.name ?? "Category"} › ${c.name}`
+      : c.name,
+  }))
 
   return (
     <>
@@ -26,6 +46,39 @@ export default async function CompanySettingsPage() {
               }}
             />
           </div>
+          <Card className="max-w-2xl">
+            <CardHeader>
+              <CardTitle>Storefront &amp; payments</CardTitle>
+              <CardDescription>
+                Sell products, services, and bundles at{" "}
+                <code>/company/{company.slug}/shop</code>. Verified payments are
+                recorded as income in Finance.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <StoreSettingsForm
+                companySlug={company.slug}
+                wallets={store.wallets.map((w) => ({
+                  id: w.id,
+                  label: `${w.name} (${w.currency.code})${w.isMain ? " — main" : ""}`,
+                }))}
+                categories={categoryOptions}
+                initial={{
+                  storeVisibility:
+                    (store.settings?.storeVisibility as
+                      "PUBLIC" | "PRIVATE" | "DISABLED" | null) ?? "DISABLED",
+                  storeDisplayName: store.settings?.storeDisplayName ?? "",
+                  storeDescription: store.settings?.storeDescription ?? "",
+                  paymentInstructions:
+                    store.settings?.paymentInstructions ?? "",
+                  defaultSalesWalletId:
+                    store.settings?.defaultSalesWalletId ?? null,
+                  defaultSalesCategoryId:
+                    store.settings?.defaultSalesCategoryId ?? null,
+                }}
+              />
+            </CardContent>
+          </Card>
         </div>
       </div>
     </>

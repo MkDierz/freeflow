@@ -270,6 +270,20 @@ export async function createTransaction(
   }
 }
 
+/** Sale-linked finance transactions are owned by the order; edit/cancel there. */
+async function saleLinkedGuard(
+  id: string
+): Promise<FinanceActionResult | null> {
+  const linked = await prisma.order.findFirst({
+    where: { financeTransactionId: id },
+    select: { id: true },
+  })
+  if (!linked) return null
+  return safeError(
+    "This transaction is linked to a commerce sale and cannot be edited or deleted here. Manage it from the order instead."
+  )
+}
+
 export async function updateTransaction(
   id: string,
   input: unknown
@@ -277,6 +291,8 @@ export async function updateTransaction(
   const session = await requireFinanceFeature()
   const scope = scopeOf(session)
   if (!id || typeof id !== "string") return safeError("Missing transaction id.")
+  const linkedGuard = await saleLinkedGuard(id)
+  if (linkedGuard) return linkedGuard
   let parsed
   try {
     parsed = transactionFormSchema.parse(input)
@@ -329,6 +345,8 @@ export async function deleteTransaction(
   const session = await requireFinanceFeature()
   const scope = scopeOf(session)
   if (!id || typeof id !== "string") return safeError("Missing transaction id.")
+  const linkedGuard = await saleLinkedGuard(id)
+  if (linkedGuard) return linkedGuard
   try {
     await prisma.$transaction((tx) => deleteFinanceTransaction(tx, scope, id))
     revalidateFinancePaths()

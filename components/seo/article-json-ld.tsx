@@ -1,6 +1,6 @@
 export type ArticleJsonLdData = Record<string, unknown>
 
-function serializeJsonLd(data: ArticleJsonLdData) {
+export function serializeJsonLd(data: ArticleJsonLdData) {
   return JSON.stringify(data)
     .replace(/&/g, "\\u0026")
     .replace(/</g, "\\u003c")

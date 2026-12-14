@@ -41,6 +41,26 @@ const FEATURE_DEFS = [
     description: "Company profile + blog visibility/branding",
   },
   {
+    key: "offerings",
+    name: "Offerings",
+    description: "Products, services, bundles + workflow templates",
+  },
+  {
+    key: "orders",
+    name: "Orders",
+    description: "Company orders, clients, and manual sales",
+  },
+  {
+    key: "tasks",
+    name: "Tasks",
+    description: "Order workflow tasks and subtasks",
+  },
+  {
+    key: "payments",
+    name: "Payments",
+    description: "Verify manual client payments into finance",
+  },
+  {
     key: "features",
     name: "Feature Management",
     description: "Platform: view seeded application features",

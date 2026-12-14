@@ -1,11 +1,15 @@
 import {
   Building2Icon,
   CoinsIcon,
+  ContactRoundIcon,
   FileTextIcon,
   FolderTreeIcon,
   LayoutDashboardIcon,
+  ListChecksIcon,
   ListIcon,
+  PackageIcon,
   ShieldCheckIcon,
+  ShoppingBagIcon,
   TagIcon,
   TagsIcon,
   UsersIcon,
@@ -34,6 +38,31 @@ const NAVIGATION: NavItem[] = [
     url: "/finance",
     featureKey: "finance",
     icon: <WalletIcon />,
+  },
+  {
+    title: "Offerings",
+    url: "/admin/offerings",
+    featureKey: "offerings",
+    icon: <PackageIcon />,
+  },
+  {
+    title: "Orders",
+    url: "/admin/orders",
+    featureKey: "orders",
+    featureKeys: ["orders", "tasks", "payments"],
+    icon: <ShoppingBagIcon />,
+  },
+  {
+    title: "My Tasks",
+    url: "/admin/tasks",
+    featureKey: "tasks",
+    icon: <ListChecksIcon />,
+  },
+  {
+    title: "Clients",
+    url: "/admin/clients",
+    featureKey: "orders",
+    icon: <ContactRoundIcon />,
   },
   {
     title: "Posts",
@@ -110,7 +139,10 @@ export default async function PrivateLayout({
   const navigation = NAVIGATION.filter((item) =>
     item.platformOnly
       ? platform
-      : tenant !== null && enabledFeatures.has(item.featureKey)
+      : tenant !== null &&
+        (item.featureKeys?.length
+          ? item.featureKeys.some((key) => enabledFeatures.has(key))
+          : enabledFeatures.has(item.featureKey))
   )
 
   return (

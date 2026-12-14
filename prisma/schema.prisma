@@ -9,25 +9,27 @@ datasource db {
 }
 
 model User {
-  id              String     @id
+  id              String              @id
   name            String
   publicName      String?
   email           String
-  emailVerified   Boolean    @default(false)
+  emailVerified   Boolean             @default(false)
   image           String?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
-  disabled        Boolean    @default(false)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  disabled        Boolean             @default(false)
   // Platform operator (super admin): manages companies + platform reference
   // data, but is NOT automatically a member of any company.
-  isPlatformAdmin Boolean    @default(false)
+  isPlatformAdmin Boolean             @default(false)
   sessions        Session[]
   accounts        Account[]
   memberships     CompanyMembership[]
-  posts           Post[]     @relation("PostAuthor")
+  posts           Post[]              @relation("PostAuthor")
 
-  createdFinanceWallets    FinanceWallet[]    @relation("FinanceWalletCreator")
+  createdFinanceWallets      FinanceWallet[]      @relation("FinanceWalletCreator")
   createdFinanceTransactions FinanceTransaction[] @relation("FinanceTransactionCreator")
+  clientRecords              CompanyClient[]
+  boughtOrders               Order[]              @relation("OrderBuyer")
 
   @@unique([email])
   @@map("user")
@@ -40,24 +42,28 @@ enum BlogVisibility {
 }
 
 model Company {
-  id              String         @id @default(cuid())
-  name            String
-  slug            String         @unique
-  blogVisibility  BlogVisibility @default(PUBLIC)
-  blogDisplayName String?
-  blogDescription String?
-  logoUrl         String?
-  disabled        Boolean        @default(false)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  memberships     CompanyMembership[]
-  roles           Role[]
-  posts           Post[]
-  tags            Tag[]
-  wallets         FinanceWallet[]
-  transactions    FinanceTransaction[]
+  id                String                   @id @default(cuid())
+  name              String
+  slug              String                   @unique
+  blogVisibility    BlogVisibility           @default(PUBLIC)
+  blogDisplayName   String?
+  blogDescription   String?
+  logoUrl           String?
+  disabled          Boolean                  @default(false)
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  memberships       CompanyMembership[]
+  roles             Role[]
+  posts             Post[]
+  tags              Tag[]
+  wallets           FinanceWallet[]
+  transactions      FinanceTransaction[]
   financeCategories FinanceCategory[]
-  financeTags     FinanceTag[]
+  financeTags       FinanceTag[]
+  commerceSettings  CompanyCommerceSettings?
+  offerings         Offering[]
+  orders            Order[]
+  clients           CompanyClient[]
 
   @@map("company")
 }
@@ -74,8 +80,16 @@ model CompanyMembership {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  financeCategories MembershipFinanceCategory[]
-  financeTags       MembershipFinanceTag[]
+  financeCategories  MembershipFinanceCategory[]
+  financeTags        MembershipFinanceTag[]
+  createdOfferings   Offering[]                  @relation("OfferingCreator")
+  updatedOfferings   Offering[]                  @relation("OfferingUpdater")
+  createdOrders      Order[]                     @relation("OrderCreator")
+  managedOrders      Order[]                     @relation("OrderProjectManager")
+  verifiedOrders     Order[]                     @relation("OrderPaymentVerifier")
+  assignedOrderSteps OrderWorkflowStep[]
+  assignedTasks      OrderTask[]                 @relation("TaskAssignee")
+  createdTasks       OrderTask[]                 @relation("TaskCreator")
 
   @@unique([userId, companyId])
   @@index([companyId])
@@ -84,15 +98,15 @@ model CompanyMembership {
 }
 
 model Role {
-  id          String        @id @default(cuid())
+  id          String              @id @default(cuid())
   companyId   String
-  company     Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
   key         String
   name        String
   description String?
-  disabled    Boolean       @default(false)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @default(now())
+  disabled    Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @default(now())
   memberships CompanyMembership[]
   features    RoleFeature[]
 
@@ -297,26 +311,29 @@ model FinanceCurrency {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   wallets       FinanceWallet[]
+  offerings     Offering[]
+  orders        Order[]
 
   @@index([isActive])
 }
 
 model FinanceWallet {
-  id             String               @id @default(cuid())
-  companyId      String
-  company        Company              @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  createdById    String?
-  createdBy      User?                @relation("FinanceWalletCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  currencyId     String
-  currency       FinanceCurrency      @relation(fields: [currencyId], references: [id], onDelete: Restrict)
-  name           String
-  balance        Decimal              @default(0) @db.Decimal(19, 4)
-  initialBalance Decimal              @default(0) @db.Decimal(19, 4)
-  isMain         Boolean              @default(false)
-  archivedAt     DateTime?
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
-  transactions   FinanceTransaction[]
+  id               String                    @id @default(cuid())
+  companyId        String
+  company          Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  createdById      String?
+  createdBy        User?                     @relation("FinanceWalletCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  currencyId       String
+  currency         FinanceCurrency           @relation(fields: [currencyId], references: [id], onDelete: Restrict)
+  name             String
+  balance          Decimal                   @default(0) @db.Decimal(19, 4)
+  initialBalance   Decimal                   @default(0) @db.Decimal(19, 4)
+  isMain           Boolean                   @default(false)
+  archivedAt       DateTime?
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+  transactions     FinanceTransaction[]
+  commerceSettings CompanyCommerceSettings[]
 
   @@index([companyId, isMain])
   @@index([companyId, archivedAt])
@@ -342,7 +359,8 @@ model FinanceCategory {
   updatedAt DateTime          @updatedAt
 
   membershipCategories MembershipFinanceCategory[]
-  transactions   FinanceTransaction[]
+  transactions         FinanceTransaction[]
+  commerceSettings     CompanyCommerceSettings[]
 
   @@unique([companyId, nameKey])
   @@index([parentId])
@@ -411,6 +429,7 @@ model FinanceTransaction {
   createdAt       DateTime                @default(now())
   updatedAt       DateTime                @updatedAt
   tags            FinanceTransactionTag[]
+  order           Order?
 
   @@index([companyId, occurredAt])
   @@index([walletId, occurredAt])
@@ -427,4 +446,397 @@ model FinanceTransactionTag {
 
   @@id([transactionId, tagId])
   @@index([tagId])
+}
+
+// ---------------------------------------------------------------------------
+// Commerce: offerings (products/services/bundles), orders, workflow
+// instances, tasks, and company clients.
+//
+// Money: DECIMAL(19, 4) + Prisma Decimal server-side, strings across every
+// serialization boundary (same as finance). A paid order links exactly one
+// FinanceTransaction (created atomically at staff-logged sale or manual
+// payment verification); unpaid bookings never touch the ledger.
+//
+// Orders snapshot offering title/price/currency/payment timing, bundle
+// lines, and the full workflow graph at creation time, so later offering
+// edits never rewrite in-flight orders.
+// ---------------------------------------------------------------------------
+
+enum OfferingType {
+  PRODUCT
+  SERVICE
+  BUNDLE
+}
+
+enum OfferingStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PaymentTiming {
+  BEFORE_FULFILLMENT
+  BEFORE_COMPLETION
+}
+
+enum WorkflowActorType {
+  STAFF
+  ASSIGNEE
+  PROJECT_MANAGER
+  CLIENT
+}
+
+enum WorkflowTransitionKind {
+  COMPLETE
+  APPROVE
+  DECLINE
+  REVERT
+  CUSTOM
+}
+
+enum OrderStatus {
+  BOOKED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAYMENT_CLAIMED
+  PAID
+  REFUNDED
+}
+
+enum OrderSource {
+  CLIENT_BOOKING
+  STAFF_MANUAL_SALE
+}
+
+enum WorkflowStepStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  SKIPPED
+  CANCELLED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model CompanyCommerceSettings {
+  id                     String           @id @default(cuid())
+  companyId              String           @unique
+  company                Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  // Reuses the blog visibility tri-state: storefront is PUBLIC for anyone,
+  // PRIVATE for members + existing clients, or DISABLED (404).
+  storeVisibility        BlogVisibility   @default(DISABLED)
+  storeDisplayName       String?
+  storeDescription       String?
+  paymentInstructions    String?
+  defaultSalesWalletId   String?
+  defaultSalesWallet     FinanceWallet?   @relation(fields: [defaultSalesWalletId], references: [id], onDelete: SetNull)
+  defaultSalesCategoryId String?
+  defaultSalesCategory   FinanceCategory? @relation(fields: [defaultSalesCategoryId], references: [id], onDelete: SetNull)
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  @@index([defaultSalesWalletId])
+  @@index([defaultSalesCategoryId])
+}
+
+model Offering {
+  id                    String                         @id @default(cuid())
+  companyId             String
+  company               Company                        @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  type                  OfferingType
+  status                OfferingStatus                 @default(DRAFT)
+  title                 String
+  slug                  String
+  summary               String
+  description           String
+  coverImage            String?
+  coverImageAlt         String?
+  price                 Decimal                        @db.Decimal(19, 4)
+  currencyId            String
+  currency              FinanceCurrency                @relation(fields: [currencyId], references: [id], onDelete: Restrict)
+  processingTimeDays    Int                            @default(0)
+  processingTimeLabel   String?
+  paymentTiming         PaymentTiming                  @default(BEFORE_FULFILLMENT)
+  isFeatured            Boolean                        @default(false)
+  sortOrder             Int                            @default(0)
+  publishedAt           DateTime?
+  createdByMembershipId String?
+  createdBy             CompanyMembership?             @relation("OfferingCreator", fields: [createdByMembershipId], references: [id], onDelete: SetNull)
+  updatedByMembershipId String?
+  updatedBy             CompanyMembership?             @relation("OfferingUpdater", fields: [updatedByMembershipId], references: [id], onDelete: SetNull)
+  createdAt             DateTime                       @default(now())
+  updatedAt             DateTime                       @updatedAt
+  bundleComponents      OfferingComponent[]            @relation("BundleComponents")
+  bundledIn             OfferingComponent[]            @relation("BundleIncludes")
+  workflowSteps         WorkflowStepDefinition[]
+  workflowTransitions   WorkflowTransitionDefinition[]
+  orders                Order[]
+
+  @@unique([companyId, slug])
+  @@index([companyId, status])
+  @@index([companyId, type])
+  @@index([publishedAt])
+}
+
+model OfferingComponent {
+  id                  String   @id @default(cuid())
+  bundleOfferingId    String
+  bundle              Offering @relation("BundleComponents", fields: [bundleOfferingId], references: [id], onDelete: Cascade)
+  componentOfferingId String
+  component           Offering @relation("BundleIncludes", fields: [componentOfferingId], references: [id], onDelete: Restrict)
+  quantity            Int      @default(1)
+  sortOrder           Int      @default(0)
+
+  @@unique([bundleOfferingId, componentOfferingId])
+  @@index([componentOfferingId])
+}
+
+model WorkflowStepDefinition {
+  id                       String                         @id @default(cuid())
+  offeringId               String
+  offering                 Offering                       @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  key                      String
+  name                     String
+  instructions             String                         @default("")
+  actorType                WorkflowActorType              @default(STAFF)
+  clientVisible            Boolean                        @default(false)
+  isStart                  Boolean                        @default(false)
+  isTerminal               Boolean                        @default(false)
+  requiresPayment          Boolean                        @default(false)
+  estimatedDurationMinutes Int?
+  sortOrder                Int                            @default(0)
+  transitionsFrom          WorkflowTransitionDefinition[] @relation("TransitionFrom")
+  transitionsTo            WorkflowTransitionDefinition[] @relation("TransitionTo")
+  orderSteps               OrderWorkflowStep[]
+
+  @@unique([offeringId, key])
+  @@index([offeringId, sortOrder])
+}
+
+model WorkflowTransitionDefinition {
+  id           String                  @id @default(cuid())
+  offeringId   String
+  offering     Offering                @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  fromStepId   String
+  fromStep     WorkflowStepDefinition  @relation("TransitionFrom", fields: [fromStepId], references: [id], onDelete: Cascade)
+  toStepId     String?
+  toStep       WorkflowStepDefinition? @relation("TransitionTo", fields: [toStepId], references: [id], onDelete: Cascade)
+  label        String
+  kind         WorkflowTransitionKind  @default(COMPLETE)
+  requiresNote Boolean                 @default(false)
+  sortOrder    Int                     @default(0)
+
+  @@index([offeringId])
+  @@index([fromStepId])
+  @@index([toStepId])
+}
+
+model CompanyClient {
+  id          String   @id @default(cuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  // Null for phone/walk-in clients recorded by staff; set when the client
+  // bought through their own Freeflow account.
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  displayName String
+  email       String?
+  phone       String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  orders      Order[]
+
+  @@unique([companyId, userId])
+  @@index([companyId, displayName])
+  @@index([userId])
+}
+
+model Order {
+  id                         String                    @id @default(cuid())
+  companyId                  String
+  company                    Company                   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  clientId                   String
+  client                     CompanyClient             @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  buyerUserId                String?
+  buyer                      User?                     @relation("OrderBuyer", fields: [buyerUserId], references: [id], onDelete: SetNull)
+  offeringId                 String
+  offering                   Offering                  @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  source                     OrderSource
+  // --- Snapshot at purchase (never rewritten by later offering edits) ---
+  offeringTitle              String
+  offeringType               OfferingType
+  unitPrice                  Decimal                   @db.Decimal(19, 4)
+  quantity                   Int                       @default(1)
+  totalAmount                Decimal                   @db.Decimal(19, 4)
+  currencyId                 String
+  currency                   FinanceCurrency           @relation(fields: [currencyId], references: [id], onDelete: Restrict)
+  paymentTiming              PaymentTiming
+  clientNameSnapshot         String
+  clientEmailSnapshot        String?
+  clientPhoneSnapshot        String?
+  requirementsNote           String?
+  requestedDate              DateTime?
+  // --- Status ---
+  status                     OrderStatus               @default(BOOKED)
+  paymentStatus              PaymentStatus             @default(UNPAID)
+  financeTransactionId       String?                   @unique
+  financeTransaction         FinanceTransaction?       @relation(fields: [financeTransactionId], references: [id], onDelete: SetNull)
+  paymentReference           String?
+  paymentClaimNote           String?
+  paymentClaimedAt           DateTime?
+  paidVerifiedAt             DateTime?
+  paidVerifiedByMembershipId String?
+  paidVerifiedBy             CompanyMembership?        @relation("OrderPaymentVerifier", fields: [paidVerifiedByMembershipId], references: [id], onDelete: SetNull)
+  projectManagerMembershipId String?
+  projectManager             CompanyMembership?        @relation("OrderProjectManager", fields: [projectManagerMembershipId], references: [id], onDelete: SetNull)
+  createdByMembershipId      String?
+  createdBy                  CompanyMembership?        @relation("OrderCreator", fields: [createdByMembershipId], references: [id], onDelete: SetNull)
+  estimatedCompletionAt      DateTime?
+  actualCompletedAt          DateTime?
+  cancelledAt                DateTime?
+  cancellationNote           String?
+  createdAt                  DateTime                  @default(now())
+  updatedAt                  DateTime                  @updatedAt
+  bundleLines                OrderBundleLine[]
+  steps                      OrderWorkflowStep[]
+  transitions                OrderWorkflowTransition[]
+  tasks                      OrderTask[]
+  history                    OrderStepHistory[]
+
+  @@index([companyId, status])
+  @@index([companyId, paymentStatus])
+  @@index([companyId, createdAt])
+  @@index([buyerUserId, createdAt])
+  @@index([projectManagerMembershipId])
+  @@index([offeringId])
+}
+
+model OrderBundleLine {
+  id                  String  @id @default(cuid())
+  orderId             String
+  order               Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  componentOfferingId String?
+  nameSnapshot        String
+  quantity            Int     @default(1)
+  sortOrder           Int     @default(0)
+
+  @@index([orderId])
+}
+
+model OrderWorkflowStep {
+  id                       String                    @id @default(cuid())
+  orderId                  String
+  order                    Order                     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sourceStepId             String?
+  sourceStep               WorkflowStepDefinition?   @relation(fields: [sourceStepId], references: [id], onDelete: SetNull)
+  key                      String
+  name                     String
+  instructions             String                    @default("")
+  actorType                WorkflowActorType         @default(STAFF)
+  clientVisible            Boolean                   @default(false)
+  isStart                  Boolean                   @default(false)
+  isTerminal               Boolean                   @default(false)
+  requiresPayment          Boolean                   @default(false)
+  estimatedDurationMinutes Int?
+  sortOrder                Int                       @default(0)
+  status                   WorkflowStepStatus        @default(PENDING)
+  assigneeMembershipId     String?
+  assignee                 CompanyMembership?        @relation(fields: [assigneeMembershipId], references: [id], onDelete: SetNull)
+  visitCount               Int                       @default(0)
+  enteredAt                DateTime?
+  completedAt              DateTime?
+  tasks                    OrderTask[]
+  transitionsFrom          OrderWorkflowTransition[] @relation("OrderTransitionFrom")
+  transitionsTo            OrderWorkflowTransition[] @relation("OrderTransitionTo")
+
+  @@unique([orderId, key])
+  @@index([orderId, status])
+  @@index([assigneeMembershipId])
+}
+
+model OrderWorkflowTransition {
+  id           String                 @id @default(cuid())
+  orderId      String
+  order        Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStepId   String
+  fromStep     OrderWorkflowStep      @relation("OrderTransitionFrom", fields: [fromStepId], references: [id], onDelete: Cascade)
+  toStepId     String?
+  toStep       OrderWorkflowStep?     @relation("OrderTransitionTo", fields: [toStepId], references: [id], onDelete: Cascade)
+  label        String
+  kind         WorkflowTransitionKind @default(COMPLETE)
+  requiresNote Boolean                @default(false)
+  sortOrder    Int                    @default(0)
+
+  @@index([orderId])
+  @@index([fromStepId])
+}
+
+model OrderStepHistory {
+  id                String                 @id @default(cuid())
+  orderId           String
+  order             Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStepId        String?
+  toStepId          String?
+  fromStepName      String?
+  toStepName        String?
+  label             String
+  kind              WorkflowTransitionKind @default(COMPLETE)
+  note              String?
+  actorUserId       String?
+  actorMembershipId String?
+  actorType         String
+  createdAt         DateTime               @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model OrderTask {
+  id                    String             @id @default(cuid())
+  companyId             String
+  orderId               String
+  order                 Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderStepId           String?
+  orderStep             OrderWorkflowStep? @relation(fields: [orderStepId], references: [id], onDelete: SetNull)
+  parentTaskId          String?
+  parentTask            OrderTask?         @relation("TaskSubtasks", fields: [parentTaskId], references: [id], onDelete: Cascade)
+  subtasks              OrderTask[]        @relation("TaskSubtasks")
+  title                 String
+  description           String             @default("")
+  status                TaskStatus         @default(TODO)
+  priority              TaskPriority       @default(NORMAL)
+  isRequired            Boolean            @default(true)
+  assigneeMembershipId  String?
+  assignee              CompanyMembership? @relation("TaskAssignee", fields: [assigneeMembershipId], references: [id], onDelete: SetNull)
+  createdByMembershipId String?
+  createdBy             CompanyMembership? @relation("TaskCreator", fields: [createdByMembershipId], references: [id], onDelete: SetNull)
+  dueAt                 DateTime?
+  completedAt           DateTime?
+  stepVisitNumber       Int?
+  sortOrder             Int                @default(0)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@index([companyId, status])
+  @@index([orderId, orderStepId])
+  @@index([assigneeMembershipId, status])
+  @@index([dueAt])
 }

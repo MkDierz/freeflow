@@ -1,9 +1,12 @@
 import type { Prisma } from "@prisma/client"
 
 /**
- * Company provisioning: every company gets the same three template roles
+ * Company provisioning: every company gets the same template roles
  * (cloned per company so feature mappings can diverge later): company
- * admin (all tenant features), writter (posts/tags), finance (finance).
+ * admin (all tenant features), writter (posts/tags), finance (finance +
+ * manual payment verification), project manager (offerings/orders/tasks),
+ * worker (tasks), and pm-worker (manager + worker combined; memberships
+ * hold exactly one role, so the combined persona is its own template).
  * Role keys stay stable — `admin` means "company admin" within a membership.
  */
 
@@ -12,7 +15,7 @@ export const ROLE_TEMPLATES = [
     key: "admin",
     name: "Admin",
     description:
-      "Company admin: manages members, roles, settings, posts, tags, and finance for this company.",
+      "Company admin: manages members, roles, settings, posts, tags, finance, offerings, orders, and tasks for this company.",
     features: [
       "dashboard",
       "posts",
@@ -22,6 +25,10 @@ export const ROLE_TEMPLATES = [
       "users",
       "roles",
       "company-settings",
+      "offerings",
+      "orders",
+      "tasks",
+      "payments",
     ],
   },
   {
@@ -35,8 +42,29 @@ export const ROLE_TEMPLATES = [
     key: "finance",
     name: "Finance",
     description:
-      "Can access this company's finance wallets, transactions, and categories.",
-    features: ["dashboard", "finance"],
+      "Can access this company's finance wallets, transactions, and categories, and verify manual client payments.",
+    features: ["dashboard", "finance", "payments"],
+  },
+  {
+    key: "pm",
+    name: "Project Manager",
+    description:
+      "Manages this company's offerings, orders, workflow, and tasks; cannot verify payments or access finance.",
+    features: ["dashboard", "offerings", "orders", "tasks"],
+  },
+  {
+    key: "worker",
+    name: "Worker",
+    description:
+      "Works on tasks assigned to them across this company's orders.",
+    features: ["dashboard", "tasks"],
+  },
+  {
+    key: "pm-worker",
+    name: "PM / Worker",
+    description:
+      "Combined project manager and worker: manages offerings/orders/tasks and completes assigned work.",
+    features: ["dashboard", "offerings", "orders", "tasks"],
   },
 ] as const
 

@@ -13,6 +13,8 @@ const PUBLIC_POSTS_PAGE_SIZE = 9
 
 export type PublicPostTag = { name: string; slug: string }
 
+export const DEFAULT_COMPANY_SLUG = "freeflow"
+
 export type PublicPostCardData = {
   id: string
   title: string
@@ -23,6 +25,7 @@ export type PublicPostCardData = {
   publishedAt: string | null
   updatedAt: string
   authorName: string
+  companySlug: string
   tags: PublicPostTag[]
 }
 
@@ -46,6 +49,7 @@ const publicPostInclude = {
     orderBy: { tag: { name: "asc" as const } },
   },
   author: { select: { publicName: true, name: true } },
+  company: { select: { slug: true } },
 } satisfies Prisma.PostInclude
 
 function toCardData(
@@ -61,6 +65,7 @@ function toCardData(
     publishedAt: post.publishedAt?.toISOString() ?? null,
     updatedAt: post.updatedAt.toISOString(),
     authorName: getPostAuthorName(post),
+    companySlug: post.company.slug,
     tags: post.tags.map((item) => ({
       name: item.tag.name,
       slug: item.tag.slug,
@@ -103,10 +108,23 @@ export function parsePublicPostsQuery(
   }
 }
 
-function publicListWhere(query: PublicPostsQuery): Prisma.PostWhereInput {
-  // Public lists only surface indexable published posts. Direct slug
-  // visits to noIndex posts still work (and stay noindex).
-  const where: Prisma.PostWhereInput = { published: true, noIndex: false }
+function publicListWhere(
+  query: PublicPostsQuery,
+  companyId?: string
+): Prisma.PostWhereInput {
+  // Public lists only surface indexable published posts from publicly
+  // visible company blogs. Direct slug visits to noIndex posts still work
+  // (and stay noindex).
+  const where: Prisma.PostWhereInput = {
+    published: true,
+    noIndex: false,
+    // Company-scoped queries are visibility-checked by the caller (the
+    // company blog route), so only the global aggregate filters PUBLIC here.
+    company: companyId
+      ? { disabled: false }
+      : { disabled: false, blogVisibility: "PUBLIC" },
+  }
+  if (companyId) where.companyId = companyId
 
   if (query.tags.length) {
     // AND semantics: a post must carry every selected tag.
@@ -148,9 +166,10 @@ function publicListWhere(query: PublicPostsQuery): Prisma.PostWhereInput {
 
 export async function getPublishedPosts(
   query: PublicPostsQuery,
-  pageSize: number = PUBLIC_POSTS_PAGE_SIZE
+  pageSize: number = PUBLIC_POSTS_PAGE_SIZE,
+  companyId?: string
 ): Promise<PublicPostsResult> {
-  const where = publicListWhere(query)
+  const where = publicListWhere(query, companyId)
   const total = await prisma.post.count({ where })
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const page = Math.min(Math.max(query.page, 1), pageCount)
@@ -167,37 +186,97 @@ export async function getPublishedPosts(
   return { rows: posts.map(toCardData), total, page, pageSize, pageCount }
 }
 
-export async function getPublishedTagOptions(): Promise<PublicPostTag[]> {
+export async function getPublishedTagOptions(
+  companyId?: string
+): Promise<PublicPostTag[]> {
   return prisma.tag.findMany({
     where: {
-      posts: { some: { post: { published: true, noIndex: false } } },
+      ...(companyId ? { companyId } : {}),
+      posts: {
+        some: {
+          post: {
+            published: true,
+            noIndex: false,
+            company: { disabled: false, blogVisibility: "PUBLIC" },
+          },
+        },
+      },
     },
     orderBy: { name: "asc" },
     select: { name: true, slug: true },
   })
 }
 
-export async function getPublishedPostBySlug(slug: string) {
+export async function getPublishedPostBySlug(slug: string, companyId?: string) {
   return prisma.post.findFirst({
-    where: { slug, published: true },
+    where: {
+      slug,
+      published: true,
+      ...(companyId ? { companyId } : {}),
+    },
     include: {
       tags: { include: { tag: true }, orderBy: { tag: { name: "asc" } } },
       author: { select: { publicName: true, name: true } },
+      company: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          blogVisibility: true,
+          blogDisplayName: true,
+          disabled: true,
+        },
+      },
     },
   })
 }
 
-export async function getPublishedPostSlugs() {
+export async function getPublishedPostSlugs(companyId?: string) {
   return prisma.post.findMany({
-    where: { published: true },
-    select: { slug: true },
+    where: {
+      published: true,
+      company: { disabled: false, blogVisibility: "PUBLIC" },
+      ...(companyId ? { companyId } : {}),
+    },
+    select: { slug: true, company: { select: { slug: true } } },
   })
 }
 
 export async function getPublishedPostsForSitemap() {
   return prisma.post.findMany({
-    where: { published: true, noIndex: false },
+    where: {
+      published: true,
+      noIndex: false,
+      company: { disabled: false, blogVisibility: "PUBLIC" },
+    },
     orderBy: { updatedAt: "desc" },
-    select: { slug: true, updatedAt: true },
+    select: {
+      slug: true,
+      updatedAt: true,
+      company: { select: { slug: true } },
+    },
+  })
+}
+
+export async function getPublicCompaniesForSitemap() {
+  return prisma.company.findMany({
+    where: { disabled: false, blogVisibility: "PUBLIC" },
+    select: { slug: true },
+  })
+}
+
+export async function getCompanyBySlug(slug: string) {
+  return prisma.company.findUnique({
+    where: { slug },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      blogVisibility: true,
+      blogDisplayName: true,
+      blogDescription: true,
+      logoUrl: true,
+      disabled: true,
+    },
   })
 }

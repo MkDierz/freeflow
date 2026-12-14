@@ -15,11 +15,11 @@ export default async function EditMasterCategoryPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   const { id } = await params
   const [category, roots] = await Promise.all([
-    getMasterCategoryForEdit(id),
-    getRootCategoryOptions(id),
+    getMasterCategoryForEdit(session.companyId, id),
+    getRootCategoryOptions(session.companyId, id),
   ])
   if (!category) notFound()
 

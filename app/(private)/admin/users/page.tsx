@@ -9,6 +9,7 @@ import {
   TableFiltersSkeleton,
   type TableFilterField,
 } from "@/components/table-query-controls"
+import { AddMemberForm } from "@/components/add-member-form"
 import { UserDisabledToggle } from "@/components/user-disabled-toggle"
 import { UserRolesEditor } from "@/components/user-roles-editor"
 import { Badge } from "@/components/ui/badge"
@@ -71,8 +72,8 @@ export default async function AdminUsersPage({
     pageSize: readPageSize(raw, "pageSize", 10, PAGE_SIZES),
   }
   const [result, roleOptions] = await Promise.all([
-    getUsers(query),
-    getRoleOptions(),
+    getUsers(query, session.companyId),
+    getRoleOptions(session.companyId),
   ])
   const currentParams = new URLSearchParams()
   for (const [key, value] of Object.entries(raw)) {
@@ -191,7 +192,7 @@ export default async function AdminUsersPage({
             userId={user.id}
             name={user.name}
             email={user.email}
-            roleIds={user.roles.map((role) => role.id)}
+            roleId={user.roles[0]?.id ?? null}
             roleOptions={roleOptions}
             isCurrentUser={user.id === session.user.id}
           />
@@ -208,12 +209,13 @@ export default async function AdminUsersPage({
 
   return (
     <>
-      <SiteHeader title="User Management" />
+      <SiteHeader title="Members" />
       <div className="flex flex-1 flex-col">
         <div className="flex min-w-0 flex-col gap-4 px-4 py-4 md:gap-6 md:py-6 lg:px-6">
+          <AddMemberForm roleOptions={roleOptions} />
           <ServerDataTable
-            title="Users"
-            description="Review accounts, roles, + enable/disable access."
+            title="Members"
+            description="Review company members, their role, + membership access."
             basePath="/admin/users"
             currentParams={currentParams}
             columns={columns}

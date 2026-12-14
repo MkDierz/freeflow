@@ -40,12 +40,19 @@ function revalidateTagPaths(oldSlug?: string | null, newSlug?: string | null) {
   if (newSlug) revalidatePath(`/tag/${newSlug}`)
 }
 
-async function uniqueTagSlug(base: string, excludeId?: string) {
+async function uniqueTagSlug(
+  companyId: string,
+  base: string,
+  excludeId?: string
+) {
   const baseSlug = slugify(base) || `tag-${Date.now().toString(36)}`
   let candidate = baseSlug
   let suffix = 2
   for (;;) {
-    const existing = await prisma.tag.findUnique({ where: { slug: candidate } })
+    const existing = await prisma.tag.findFirst({
+      where: { companyId, slug: candidate },
+      select: { id: true },
+    })
     if (!existing || existing.id === excludeId) return candidate
     candidate = `${baseSlug}-${suffix}`
     suffix += 1
@@ -53,7 +60,7 @@ async function uniqueTagSlug(base: string, excludeId?: string) {
 }
 
 export async function createTag(input: unknown): Promise<ActionResult> {
-  await requireWriterFeature("tags")
+  const session = await requireWriterFeature("tags")
 
   let parsed
   try {
@@ -63,9 +70,17 @@ export async function createTag(input: unknown): Promise<ActionResult> {
   }
 
   try {
-    const slug = await uniqueTagSlug(parsed.slug || parsed.name)
+    const slug = await uniqueTagSlug(
+      session.companyId,
+      parsed.slug || parsed.name
+    )
     const tag = await prisma.tag.create({
-      data: { name: parsed.name, slug, description: parsed.description },
+      data: {
+        companyId: session.companyId,
+        name: parsed.name,
+        slug,
+        description: parsed.description,
+      },
     })
     revalidateTagPaths(null, tag.slug)
     return { ok: true, id: tag.id, slug: tag.slug }
@@ -78,7 +93,7 @@ export async function updateTag(
   id: string,
   input: unknown
 ): Promise<ActionResult> {
-  await requireWriterFeature("tags")
+  const session = await requireWriterFeature("tags")
   if (!id || typeof id !== "string") return safeError("Missing tag id.")
 
   let parsed
@@ -89,10 +104,16 @@ export async function updateTag(
   }
 
   try {
-    const current = await prisma.tag.findUnique({ where: { id } })
+    const current = await prisma.tag.findFirst({
+      where: { id, companyId: session.companyId },
+    })
     if (!current) return safeError("Tag not found.")
 
-    const slug = await uniqueTagSlug(parsed.slug || parsed.name, id)
+    const slug = await uniqueTagSlug(
+      session.companyId,
+      parsed.slug || parsed.name,
+      id
+    )
     const data = {
       name: parsed.name,
       slug,
@@ -119,20 +140,15 @@ export async function deleteTag(id: string): Promise<ActionResult> {
   if (!id || typeof id !== "string") return safeError("Missing tag id.")
 
   try {
-    const current = await prisma.tag.findUnique({
-      where: { id },
-      include: {
-        posts: { include: { post: { select: { authorId: true } } } },
-      },
+    const current = await prisma.tag.findFirst({
+      where: { id, companyId: session.companyId },
+      include: { _count: { select: { posts: true } } },
     })
     if (!current) return safeError("Tag not found.")
 
-    const blockedByOtherPosts = current.posts.some(
-      (item) => item.post.authorId !== session.user.id
-    )
-    if (blockedByOtherPosts) {
+    if (current._count.posts > 0) {
       return safeError(
-        "This tag is used by a post that isn't yours. Remove it from that post first."
+        "This tag is used by posts in this company. Remove it from those posts first."
       )
     }
 
@@ -145,9 +161,9 @@ export async function deleteTag(id: string): Promise<ActionResult> {
 }
 
 export async function getTagForEdit(id: string) {
-  await requireWriterFeature("tags")
-  return prisma.tag.findUnique({
-    where: { id },
+  const session = await requireWriterFeature("tags")
+  return prisma.tag.findFirst({
+    where: { id, companyId: session.companyId },
     include: { _count: { select: { posts: true } } },
   })
 }

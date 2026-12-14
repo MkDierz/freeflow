@@ -2,9 +2,7 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { EllipsisIcon, PencilIcon, PlusIcon } from "lucide-react"
 
-import {
-  DeleteMasterCategoryButton,
-} from "@/components/finance/admin-delete-buttons"
+import { DeleteMasterCategoryButton } from "@/components/finance/admin-delete-buttons"
 import { SiteHeader } from "@/components/site-header"
 import {
   TableFilters,
@@ -54,7 +52,9 @@ function CategoryActions({ category }: { category: MasterCategoryRow }) {
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuGroup>
           <DropdownMenuItem
-            render={<Link href={`/admin/finance/categories/${category.id}/edit`} />}
+            render={
+              <Link href={`/admin/finance/categories/${category.id}/edit`} />
+            }
           >
             <PencilIcon aria-hidden="true" />
             Edit
@@ -83,10 +83,10 @@ export default async function AdminFinanceCategoriesPage({
 }: {
   searchParams: Promise<RawSearchParams>
 }) {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   const raw = await searchParams
   const search = readString(raw, "query", "", 120)
-  const categories = await getMasterCategoriesAdmin(search)
+  const categories = await getMasterCategoriesAdmin(session.companyId, search)
 
   return (
     <>
@@ -105,9 +105,8 @@ export default async function AdminFinanceCategoriesPage({
             <CardHeader className="border-b">
               <CardTitle>Master categories</CardTitle>
               <CardDescription>
-                Shared category definitions (maximum depth 2). System
-                categories cannot be deleted; categories in use cannot be
-                deleted either.
+                Shared category definitions (maximum depth 2). System categories
+                cannot be deleted; categories in use cannot be deleted either.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex min-w-0 flex-col gap-4">

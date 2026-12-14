@@ -39,12 +39,19 @@ function revalidateRolePaths() {
   revalidatePath("/", "layout")
 }
 
-async function uniqueRoleKey(base: string, excludeId?: string) {
+async function uniqueRoleKey(
+  companyId: string,
+  base: string,
+  excludeId?: string
+) {
   const root = slugify(base) || `role-${Date.now().toString(36)}`
   let candidate = root
   let suffix = 2
   for (;;) {
-    const existing = await prisma.role.findUnique({ where: { key: candidate } })
+    const existing = await prisma.role.findFirst({
+      where: { companyId, key: candidate },
+      select: { id: true },
+    })
     if (!existing || existing.id === excludeId) return candidate
     candidate = `${root}-${suffix}`
     suffix += 1
@@ -63,7 +70,7 @@ async function validFeatureIds(featureIds: string[]) {
 }
 
 export async function createRole(input: unknown): Promise<ActionResult> {
-  await requireFeature("roles")
+  const session = await requireFeature("roles")
 
   let parsed
   try {
@@ -74,11 +81,15 @@ export async function createRole(input: unknown): Promise<ActionResult> {
 
   try {
     const featureIds = await validFeatureIds(parsed.featureIds)
-    const key = await uniqueRoleKey(parsed.key || parsed.name)
+    const key = await uniqueRoleKey(
+      session.companyId,
+      parsed.key || parsed.name
+    )
     const role = await prisma.$transaction(
       async (tx: Prisma.TransactionClient) => {
         const created = await tx.role.create({
           data: {
+            companyId: session.companyId,
             key,
             name: parsed.name,
             description: parsed.description || null,
@@ -109,7 +120,7 @@ export async function updateRole(
   id: string,
   input: unknown
 ): Promise<ActionResult> {
-  await requireFeature("roles")
+  const session = await requireFeature("roles")
   if (!id || typeof id !== "string") return safeError("Missing role id.")
 
   let parsed
@@ -120,8 +131,8 @@ export async function updateRole(
   }
 
   try {
-    const current = await prisma.role.findUnique({
-      where: { id },
+    const current = await prisma.role.findFirst({
+      where: { id, companyId: session.companyId },
       include: { features: true },
     })
     if (!current) return safeError("Role not found.")
@@ -174,10 +185,12 @@ export async function setRoleDisabled(
   id: string,
   disabled: boolean
 ): Promise<ActionResult> {
-  await requireFeature("roles")
+  const session = await requireFeature("roles")
   if (!id || typeof id !== "string") return safeError("Missing role id.")
 
-  const current = await prisma.role.findUnique({ where: { id } })
+  const current = await prisma.role.findFirst({
+    where: { id, companyId: session.companyId },
+  })
   if (!current) return safeError("Role not found.")
   if (current.disabled === disabled) return { ok: true, id }
 
@@ -190,19 +203,19 @@ export async function setRoleDisabled(
 }
 
 export async function deleteRole(id: string): Promise<ActionResult> {
-  await requireFeature("roles")
+  const session = await requireFeature("roles")
   if (!id || typeof id !== "string") return safeError("Missing role id.")
 
   try {
     await prisma.$transaction(async (tx) => {
-      const current = await tx.role.findUnique({
-        where: { id },
-        include: { _count: { select: { users: true } } },
+      const current = await tx.role.findFirst({
+        where: { id, companyId: session.companyId },
+        include: { _count: { select: { memberships: true } } },
       })
       if (!current) throw new Error("Role not found.")
-      if (current._count.users > 0) {
+      if (current._count.memberships > 0) {
         throw new Error(
-          `Cannot delete role: ${current._count.users} user${current._count.users === 1 ? "" : "s"} still assigned.`
+          `Cannot delete role: ${current._count.memberships} member${current._count.memberships === 1 ? "" : "s"} still assigned.`
         )
       }
       await tx.roleFeature.deleteMany({ where: { roleId: id } })

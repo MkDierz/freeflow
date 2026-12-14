@@ -53,7 +53,17 @@ function BlogPostActions({ post }: { post: BlogPostRow }) {
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuGroup>
           {post.published ? (
-            <DropdownMenuItem render={<Link href={`/post/${post.slug}`} />}>
+            <DropdownMenuItem
+              render={
+                <Link
+                  href={
+                    post.companySlug === "freeflow"
+                      ? `/post/${post.slug}`
+                      : `/company/${post.companySlug}/${post.slug}`
+                  }
+                />
+              }
+            >
               <SendIcon aria-hidden="true" />
               View Live
             </DropdownMenuItem>

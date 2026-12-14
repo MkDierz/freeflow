@@ -2,9 +2,7 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { EllipsisIcon, PencilIcon, PlusIcon } from "lucide-react"
 
-import {
-  DeleteMasterFinanceTagButton,
-} from "@/components/finance/admin-delete-buttons"
+import { DeleteMasterFinanceTagButton } from "@/components/finance/admin-delete-buttons"
 import { SiteHeader } from "@/components/site-header"
 import {
   TableFilters,
@@ -80,10 +78,10 @@ export default async function AdminFinanceTagsPage({
 }: {
   searchParams: Promise<RawSearchParams>
 }) {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   const raw = await searchParams
   const search = readString(raw, "query", "", 120)
-  const tags = await getMasterFinanceTagsAdmin(search)
+  const tags = await getMasterFinanceTagsAdmin(session.companyId, search)
 
   return (
     <>

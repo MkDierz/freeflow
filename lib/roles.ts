@@ -64,9 +64,10 @@ function paged<TRow>(
 }
 
 export async function getRoles(
-  query: RoleManagementQuery
+  query: RoleManagementQuery,
+  companyId: string
 ): Promise<PagedResult<RoleManagementRow>> {
-  const where: Prisma.RoleWhereInput = {}
+  const where: Prisma.RoleWhereInput = { companyId }
   if (query.query.trim()) {
     where.OR = [
       { name: { contains: query.query.trim(), mode: "insensitive" } },
@@ -92,7 +93,7 @@ export async function getRoles(
   if (query.sort === "featureCount")
     orderBy = [{ features: { _count: dir } }, { id: "asc" }]
   if (query.sort === "userCount")
-    orderBy = [{ users: { _count: dir } }, { id: "asc" }]
+    orderBy = [{ memberships: { _count: dir } }, { id: "asc" }]
 
   const roles = await prisma.role.findMany({
     where,
@@ -104,7 +105,7 @@ export async function getRoles(
         include: { feature: true },
         orderBy: { feature: { name: "asc" } },
       },
-      _count: { select: { users: true, features: true } },
+      _count: { select: { memberships: true, features: true } },
     },
   })
 
@@ -117,7 +118,7 @@ export async function getRoles(
     createdAt: role.createdAt.toISOString(),
     updatedAt: role.updatedAt.toISOString(),
     featureCount: role._count.features,
-    userCount: role._count.users,
+    userCount: role._count.memberships,
     features: role.features.map((item) => ({
       id: item.feature.id,
       key: item.feature.key,
@@ -135,9 +136,9 @@ export async function getFeatureOptions() {
   })
 }
 
-export async function getRoleForEdit(id: string) {
-  return prisma.role.findUnique({
-    where: { id },
-    include: { features: true, _count: { select: { users: true } } },
+export async function getRoleForEdit(companyId: string, id: string) {
+  return prisma.role.findFirst({
+    where: { id, companyId },
+    include: { features: true, _count: { select: { memberships: true } } },
   })
 }

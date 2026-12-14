@@ -5,7 +5,8 @@ import { TransactionSummary } from "@/components/finance/transaction-summary"
 import { TransactionsTable } from "@/components/finance/transactions-table"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { requireSession } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth-session"
+import type { FinanceScope } from "@/lib/finance/ledger"
 import {
   buildVisibleCategoryTree,
   getFinanceTransactions,
@@ -15,15 +16,24 @@ import {
   parseFinanceTransactionsQuery,
 } from "@/lib/finance/queries"
 import { setupFinanceForPage } from "@/lib/finance/setup"
-import { buildTableHref, toURLSearchParams, type RawSearchParams } from "@/lib/table-query"
+import {
+  buildTableHref,
+  toURLSearchParams,
+  type RawSearchParams,
+} from "@/lib/table-query"
 
 export default async function FinanceTransactionsPage({
   searchParams,
 }: {
   searchParams: Promise<RawSearchParams>
 }) {
-  const session = await requireSession()
-  const setupError = await setupFinanceForPage(session.user.id)
+  const session = await requireFinanceFeature()
+  const scope = {
+    companyId: session.companyId,
+    membershipId: session.membershipId,
+    userId: session.user.id,
+  }
+  const setupError = await setupFinanceForPage(scope)
   const rawSearchParams = await searchParams
   const query = parseFinanceTransactionsQuery(rawSearchParams)
   const currentParams = toURLSearchParams(rawSearchParams)
@@ -41,7 +51,7 @@ export default async function FinanceTransactionsPage({
             </Alert>
           ) : (
             <TransactionsContent
-              userId={session.user.id}
+              scope={scope}
               query={query}
               currentParams={currentParams}
               includeAdjustments={includeAdjustments}
@@ -54,21 +64,21 @@ export default async function FinanceTransactionsPage({
 }
 
 async function TransactionsContent({
-  userId,
+  scope,
   query,
   currentParams,
   includeAdjustments,
 }: {
-  userId: string
+  scope: FinanceScope
   query: ReturnType<typeof parseFinanceTransactionsQuery>
   currentParams: URLSearchParams
   includeAdjustments: boolean
 }) {
   const [wallets, categoryRows, tags, { result, summary }] = await Promise.all([
-    getFinanceWallets(userId),
-    getUserCategories(userId),
-    getUserFinanceTags(userId),
-    getFinanceTransactions(userId, query),
+    getFinanceWallets(scope),
+    getUserCategories(scope),
+    getUserFinanceTags(scope),
+    getFinanceTransactions(scope, query),
   ])
 
   const tree = buildVisibleCategoryTree(categoryRows)

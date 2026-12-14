@@ -9,7 +9,7 @@ Public pages are server-rendered with full metadata, JSON-LD, sitemap/robots, an
 - **Public site** — landing page with latest posts, a `/posts` list with search + multi-tag filtering and simple Prev/Next pagination, and `/post/[slug]` articles with cover images, tags (linking back to filtered lists), "Written by …" bylines, view tracking, `BlogPosting` JSON-LD, Open Graph/Twitter metadata, and per-post SEO overrides.
 - **Admin posts & tags** — create/edit with a Tiptap rich-text editor (sanitized on save), shared tags, publish/draft, `noIndex`, custom slug/SEO/canonical fields. Honest timestamps: `publishedAt` is set on first publish only, `updatedAt` changes only on real edits.
 - **Rich tables** — server-side search (debounced, right-aligned), pill filters (including multi-select tags), owner filter (admins), sorting, and pagination; all table state persists in query params across reloads. The same patterns power Users, Roles, and Features tables.
-- **Dynamic access control** — many-to-many `UserRole` / `RoleFeature`. Roles (`admin`, `writter` — spelling intentional) map to features (`posts`, `tags`, `dashboard`, `users`, `roles`, `features`); the sidebar and every route/mutation check are driven by `Feature.key`, not hardcoded role names. Writers manage only their own posts; admins manage everything. Guards prevent self-role-changes, self-disable, and disabling/removing the last active admin.
+- **Multi-company tenancy + dynamic access control** — users belong to companies via `CompanyMembership` (one per-company role each; users can belong to multiple companies and switch with the sidebar workspace switcher). Per-company roles (`admin`, `writter` — spelling intentional, `finance`) map to tenant features (`posts`, `tags`, `dashboard`, `finance`, `finance-admin`, `users`, `roles`, `company-settings`); the sidebar and every route/mutation check are driven by `Feature.key` within the active company, tightly scoping posts, tags, and finance data. A platform super admin (`User.isPlatformAdmin`) manages companies, currencies, and the feature catalog without automatic tenant-data access. Guards prevent self-role-changes, self-membership-disable, and disabling/removing a company's last active admin. Each company also gets its own blog at `/company/[slug]` (public, private-to-members, or disabled, with optional public branding).
 - **Profiles** — each user has a full name plus an optional public name shown as the byline on their posts (editable at `/profile`; blank falls back to the full name). Post authorship always comes from the author's profile, never from a per-post field.
 - **Dashboard** — post/tag/user counts, top posts by views, and daily views/unique-visitor charts (7/30/90 days).
 
@@ -34,7 +34,7 @@ SEED_ADMIN_PASSWORD='choose-a-password' bun run db:seed
 bun run dev            # http://localhost:3000
 ```
 
-`db:migrate` applies migrations to your Postgres database (via `DIRECT_URL`) and generates the Prisma client. The seed creates roles/features, an admin user (`SEED_ADMIN_EMAIL`, required — the seed throws if it is unset), sample content, and finance reference data (currencies with IDR as default, system categories/tags, and the seed admin's main wallet). `SEED_ADMIN_PASSWORD` is required only when the seed admin doesn't exist yet.
+`db:migrate` applies migrations to your Postgres database (via `DIRECT_URL`) and generates the Prisma client. The seed creates the feature catalog, the default `freeflow` company with cloned template roles, an admin user (`SEED_ADMIN_EMAIL`, required — the seed throws if it is unset) as platform super admin + company admin, sample content in the default company, and finance reference data (currencies with IDR as default, platform system category/tag templates, and the default company's main wallet). `SEED_ADMIN_PASSWORD` is required only when the seed admin doesn't exist yet.
 
 Production:
 
@@ -91,7 +91,7 @@ Route groups add no URL segments; `app/(private)/layout.tsx` adds the sidebar, `
 
 - `/dashboard`, `/profile` (own public name/byline settings)
 - `/admin/posts` (+ `/new`, `/[id]/edit`) — post management table & editor
-- `/admin/tags` (+ create/edit), `/admin/users`, `/admin/roles` (+ create/edit), `/admin/features` (read-only; features are registered by the seeder only)
+- `/admin/tags` (+ create/edit), `/admin/users` (company members), `/admin/roles` (+ create/edit), `/admin/company` (company + blog settings), `/admin/features` (platform super-admin only, read-only; features are registered by the seeder only), `/platform/companies` (platform super-admin only)
 
 Legacy `/blog*` and `/admin/blogs*` URLs permanently redirect (308) to their `posts` equivalents — "posts" is the canonical term throughout.
 

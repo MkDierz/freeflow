@@ -16,12 +16,20 @@ import {
 } from "@/lib/finance/normalize"
 
 /**
- * Finance ledger core. Every function takes an explicit `userId` (from the
- * server session — never from client input) and, except `ensureFinanceSetup`,
- * runs inside a caller-provided transaction so wallet balances and ledger
- * rows always mutate atomically together. Throws `FinanceError` with
- * user-facing messages (optionally tagged with a form field).
+ * Finance ledger core. Every function takes an explicit `FinanceScope`
+ * (active company + actor membership + actor user id, resolved server-side
+ * from the session — never from client input) and, except
+ * `ensureFinanceSetup`, runs inside a caller-provided transaction so wallet
+ * balances and ledger rows always mutate atomically together. Throws
+ * `FinanceError` with user-facing messages (optionally tagged with a form
+ * field). All company finance members share the company's wallets and
+ * transactions; `createdById` is audit-only.
  */
+export type FinanceScope = {
+  companyId: string
+  membershipId: string
+  userId: string
+}
 import { FinanceError } from "@/lib/finance/errors"
 
 export { FinanceError }
@@ -45,14 +53,14 @@ function isP2002(error: unknown) {
 // Low-level helpers
 // ---------------------------------------------------------------------------
 
-async function getOwnedWallet(
+async function getCompanyWallet(
   tx: Tx,
-  userId: string,
+  companyId: string,
   walletId: string,
   options: { requireActive?: boolean } = {}
 ) {
   const wallet = await tx.financeWallet.findFirst({
-    where: { id: walletId, userId },
+    where: { id: walletId, companyId },
     include: { currency: true },
   })
   if (!wallet) throw new FinanceError("Wallet not found.", "walletId")
@@ -78,32 +86,40 @@ function signedAmount(direction: string, amount: Money): Money {
   return direction === "INFLOW" ? amount : amount.negated()
 }
 
-async function linkUserCategory(tx: Tx, userId: string, categoryId: string) {
-  await tx.userFinanceCategory.upsert({
-    where: { userId_categoryId: { userId, categoryId } },
-    create: { userId, categoryId },
+async function linkMembershipCategory(
+  tx: Tx,
+  membershipId: string,
+  categoryId: string
+) {
+  await tx.membershipFinanceCategory.upsert({
+    where: { membershipId_categoryId: { membershipId, categoryId } },
+    create: { membershipId, categoryId },
     update: {},
   })
 }
 
-async function linkUserTag(tx: Tx, userId: string, tagId: string) {
-  await tx.userFinanceTag.upsert({
-    where: { userId_tagId: { userId, tagId } },
-    create: { userId, tagId },
+async function linkMembershipTag(tx: Tx, membershipId: string, tagId: string) {
+  await tx.membershipFinanceTag.upsert({
+    where: { membershipId_tagId: { membershipId, tagId } },
+    create: { membershipId, tagId },
     update: {},
   })
 }
 
 /**
- * Resolve a category reference for a user: an existing category id, or a new
- * inline category (normalized find-or-create in the master table + user
- * link). Subcategory parents must themselves be roots (max depth 2).
+ * Resolve a category reference for the scope's company: an existing category
+ * id (company-owned or a platform system template), or a new inline category
+ * (normalized find-or-create in the company dictionary + membership link).
+ * Subcategory parents must themselves be roots (max depth 2).
  */
-export async function resolveCategoryForUser(
+export async function resolveCategoryForCompany(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   input: CategoryRefInput
 ): Promise<string> {
+  const inScope = {
+    OR: [{ companyId: scope.companyId }, { companyId: null }],
+  }
   const newName = input.newCategoryName?.trim()
   if (newName) {
     const normalized = normalizeCategoryName(newName)
@@ -112,8 +128,8 @@ export async function resolveCategoryForUser(
     }
     const parentId = input.newCategoryParentId || null
     if (parentId) {
-      const parent = await tx.financeCategory.findUnique({
-        where: { id: parentId },
+      const parent = await tx.financeCategory.findFirst({
+        where: { id: parentId, ...inScope },
       })
       if (!parent) {
         throw new FinanceError("Parent category not found.", "categoryId")
@@ -127,48 +143,63 @@ export async function resolveCategoryForUser(
     }
     const nameKey = categoryNameKey(parentId, normalized)
     const category = await tx.financeCategory.upsert({
-      where: { nameKey },
-      create: { name: normalized, nameKey, parentId },
+      where: {
+        companyId_nameKey: { companyId: scope.companyId, nameKey },
+      },
+      create: {
+        companyId: scope.companyId,
+        name: normalized,
+        nameKey,
+        parentId,
+      },
       update: {},
     })
-    await linkUserCategory(tx, userId, category.id)
+    await linkMembershipCategory(tx, scope.membershipId, category.id)
     return category.id
   }
 
   if (input.categoryId) {
-    const category = await tx.financeCategory.findUnique({
-      where: { id: input.categoryId },
+    const category = await tx.financeCategory.findFirst({
+      where: { id: input.categoryId, ...inScope },
     })
     if (!category) {
       throw new FinanceError("Category not found.", "categoryId")
     }
-    await linkUserCategory(tx, userId, category.id)
+    await linkMembershipCategory(tx, scope.membershipId, category.id)
     return category.id
   }
 
   throw new FinanceError("Choose a category or create a new one.", "categoryId")
 }
 
-/** System-reserved root category (`transfer` / `adjustment`), self-healing. */
+/** Alias kept for readability at call sites. */
+export const resolveCategoryForUser = resolveCategoryForCompany
+
+/** System-reserved root category (`transfer` / `adjustment`), self-healing (platform template). */
 export async function resolveSystemCategory(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   name: "transfer" | "adjustment"
 ): Promise<string> {
   const nameKey = categoryNameKey(null, name)
-  const category = await tx.financeCategory.upsert({
-    where: { nameKey },
-    create: { name, nameKey, parentId: null, isSystem: true },
-    update: {},
+  let category = await tx.financeCategory.findFirst({
+    where: { companyId: null, nameKey },
+    select: { id: true },
   })
-  await linkUserCategory(tx, userId, category.id)
+  if (!category) {
+    category = await tx.financeCategory.create({
+      data: { companyId: null, name, nameKey, parentId: null, isSystem: true },
+      select: { id: true },
+    })
+  }
+  await linkMembershipCategory(tx, scope.membershipId, category.id)
   return category.id
 }
 
-/** Normalize, find-or-create master tags, link them to the user. */
-export async function resolveTagsForUser(
+/** Normalize, find-or-create company tags (falling back to system templates), link to the membership. */
+export async function resolveTagsForCompany(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   tagNames: readonly string[]
 ): Promise<string[]> {
   const slugs = new Map<string, string>()
@@ -182,16 +213,28 @@ export async function resolveTagsForUser(
   }
   const tagIds: string[] = []
   for (const slug of slugs.values()) {
-    const tag = await tx.financeTag.upsert({
-      where: { slug },
-      create: { slug },
-      update: {},
-    })
-    await linkUserTag(tx, userId, tag.id)
+    let tag =
+      (await tx.financeTag.findFirst({
+        where: { companyId: scope.companyId, slug },
+        select: { id: true },
+      })) ??
+      (await tx.financeTag.findFirst({
+        where: { companyId: null, slug },
+        select: { id: true },
+      }))
+    if (!tag) {
+      tag = await tx.financeTag.create({
+        data: { companyId: scope.companyId, slug },
+        select: { id: true },
+      })
+    }
+    await linkMembershipTag(tx, scope.membershipId, tag.id)
     tagIds.push(tag.id)
   }
   return tagIds
 }
+
+export const resolveTagsForUser = resolveTagsForCompany
 
 async function syncTransactionTags(
   tx: Tx,
@@ -208,10 +251,10 @@ async function syncTransactionTags(
 }
 
 // ---------------------------------------------------------------------------
-// Provisioning (lazy setup for new and pre-existing users)
+// Provisioning (lazy setup for a company on first finance entry)
 // ---------------------------------------------------------------------------
 
-async function ensureFinanceSetupInTx(tx: Tx, userId: string) {
+async function ensureFinanceSetupInTx(tx: Tx, scope: FinanceScope) {
   const defaultCurrency = await tx.financeCurrency.findFirst({
     where: { isDefault: true },
   })
@@ -222,7 +265,7 @@ async function ensureFinanceSetupInTx(tx: Tx, userId: string) {
   }
 
   const wallets = await tx.financeWallet.findMany({
-    where: { userId },
+    where: { companyId: scope.companyId },
     orderBy: { createdAt: "asc" },
     select: { id: true, isMain: true, archivedAt: true },
   })
@@ -230,7 +273,8 @@ async function ensureFinanceSetupInTx(tx: Tx, userId: string) {
   if (wallets.length === 0) {
     await tx.financeWallet.create({
       data: {
-        userId,
+        companyId: scope.companyId,
+        createdById: scope.userId,
         currencyId: defaultCurrency.id,
         name: "Main Wallet",
         balance: 0,
@@ -241,7 +285,7 @@ async function ensureFinanceSetupInTx(tx: Tx, userId: string) {
   } else if (!wallets.some((w) => w.isMain)) {
     const candidate = wallets.find((w) => !w.archivedAt) ?? wallets[0]
     await tx.financeWallet.updateMany({
-      where: { userId, isMain: true },
+      where: { companyId: scope.companyId, isMain: true },
       data: { isMain: false },
     })
     await tx.financeWallet.update({
@@ -251,13 +295,13 @@ async function ensureFinanceSetupInTx(tx: Tx, userId: string) {
   }
 
   const systemCategories = await tx.financeCategory.findMany({
-    where: { isSystem: true },
+    where: { isSystem: true, companyId: null },
     select: { id: true },
   })
   if (systemCategories.length) {
-    await tx.userFinanceCategory.createMany({
+    await tx.membershipFinanceCategory.createMany({
       data: systemCategories.map((category) => ({
-        userId,
+        membershipId: scope.membershipId,
         categoryId: category.id,
       })),
       skipDuplicates: true,
@@ -265,28 +309,30 @@ async function ensureFinanceSetupInTx(tx: Tx, userId: string) {
   }
 
   const systemTags = await tx.financeTag.findMany({
-    where: { isSystem: true },
+    where: { isSystem: true, companyId: null },
     select: { id: true },
   })
   if (systemTags.length) {
-    await tx.userFinanceTag.createMany({
-      data: systemTags.map((tag) => ({ userId, tagId: tag.id })),
+    await tx.membershipFinanceTag.createMany({
+      data: systemTags.map((tag) => ({
+        membershipId: scope.membershipId,
+        tagId: tag.id,
+      })),
       skipDuplicates: true,
     })
   }
 }
 
 /**
- * Idempotently make sure the user has a main wallet (in the default
- * currency) and links to all system categories/tags. Safe to call on every
- * finance page/action entry; covers users registered before this feature
- * existed, not just future signups. Retries once if a concurrent first visit
- * wins the one-main-wallet partial index race.
+ * Idempotently make sure the company has a main wallet (in the default
+ * currency) and that the membership links to all system categories/tags.
+ * Safe to call on every finance page/action entry. Retries once if a
+ * concurrent first visit wins the one-main-wallet partial index race.
  */
-export async function ensureFinanceSetup(userId: string) {
+export async function ensureFinanceSetup(scope: FinanceScope) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      await prisma.$transaction((tx) => ensureFinanceSetupInTx(tx, userId))
+      await prisma.$transaction((tx) => ensureFinanceSetupInTx(tx, scope))
       return
     } catch (error) {
       if (attempt === 0 && isP2002(error)) continue
@@ -301,7 +347,7 @@ export async function ensureFinanceSetup(userId: string) {
 
 export async function createFinanceWallet(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   input: {
     name: string
     currencyId: string
@@ -317,18 +363,21 @@ export async function createFinanceWallet(
   }
   assertScale(input.initialBalance, currency.decimalPlaces, "Initial balance")
 
-  const walletCount = await tx.financeWallet.count({ where: { userId } })
+  const walletCount = await tx.financeWallet.count({
+    where: { companyId: scope.companyId },
+  })
   const isMain = walletCount === 0 ? true : input.makeMain === true
   if (isMain) {
     await tx.financeWallet.updateMany({
-      where: { userId, isMain: true },
+      where: { companyId: scope.companyId, isMain: true },
       data: { isMain: false },
     })
   }
 
   return tx.financeWallet.create({
     data: {
-      userId,
+      companyId: scope.companyId,
+      createdById: scope.userId,
       currencyId: currency.id,
       name: input.name,
       balance: input.initialBalance,
@@ -340,11 +389,11 @@ export async function createFinanceWallet(
 
 export async function updateFinanceWallet(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   walletId: string,
   input: { name: string; initialBalance?: Money }
 ) {
-  const wallet = await getOwnedWallet(tx, userId, walletId, {
+  const wallet = await getCompanyWallet(tx, scope.companyId, walletId, {
     requireActive: false,
   })
   const data: { name: string; initialBalance?: Money } = { name: input.name }
@@ -380,16 +429,16 @@ export async function updateFinanceWallet(
 
 export async function setFinanceWalletArchived(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   walletId: string,
   archived: boolean
 ) {
-  const wallet = await getOwnedWallet(tx, userId, walletId, {
+  const wallet = await getCompanyWallet(tx, scope.companyId, walletId, {
     requireActive: false,
   })
   if (archived && wallet.isMain) {
     throw new FinanceError(
-      "This is your main wallet. Promote another wallet to main before archiving it."
+      "This is the company's main wallet. Promote another wallet to main before archiving it."
     )
   }
   await tx.financeWallet.update({
@@ -400,13 +449,13 @@ export async function setFinanceWalletArchived(
 
 export async function setMainFinanceWallet(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   walletId: string
 ) {
-  const wallet = await getOwnedWallet(tx, userId, walletId)
+  const wallet = await getCompanyWallet(tx, scope.companyId, walletId)
   if (wallet.isMain) return wallet
   await tx.financeWallet.updateMany({
-    where: { userId, isMain: true },
+    where: { companyId: scope.companyId, isMain: true },
     data: { isMain: false },
   })
   return tx.financeWallet.update({
@@ -431,20 +480,21 @@ export type CreateSingleInput = {
 
 export async function createSingleTransaction(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   input: CreateSingleInput
 ) {
-  const wallet = await getOwnedWallet(tx, userId, input.walletId)
+  const wallet = await getCompanyWallet(tx, scope.companyId, input.walletId)
   assertPositive(input.amount)
   assertScale(input.amount, wallet.currency.decimalPlaces)
 
-  const categoryId = await resolveCategoryForUser(tx, userId, input.category)
-  const tagIds = await resolveTagsForUser(tx, userId, input.tagNames)
+  const categoryId = await resolveCategoryForCompany(tx, scope, input.category)
+  const tagIds = await resolveTagsForCompany(tx, scope, input.tagNames)
   const direction = input.type === "INCOME" ? "INFLOW" : "OUTFLOW"
 
   const transaction = await tx.financeTransaction.create({
     data: {
-      userId,
+      companyId: scope.companyId,
+      createdById: scope.userId,
       walletId: wallet.id,
       categoryId,
       type: input.type,
@@ -472,7 +522,7 @@ export type CreateTransferInput = {
 
 export async function createTransferTransaction(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   input: CreateTransferInput
 ) {
   if (input.sourceWalletId === input.destinationWalletId) {
@@ -481,10 +531,14 @@ export async function createTransferTransaction(
       "destinationWalletId"
     )
   }
-  const source = await getOwnedWallet(tx, userId, input.sourceWalletId)
-  const destination = await getOwnedWallet(
+  const source = await getCompanyWallet(
     tx,
-    userId,
+    scope.companyId,
+    input.sourceWalletId
+  )
+  const destination = await getCompanyWallet(
+    tx,
+    scope.companyId,
     input.destinationWalletId
   )
   // A destination-specific error should point at the destination field.
@@ -506,14 +560,15 @@ export async function createTransferTransaction(
     input.category &&
     (input.category.categoryId || input.category.newCategoryName?.trim())
   const categoryId = hasCategoryInput
-    ? await resolveCategoryForUser(tx, userId, input.category!)
-    : await resolveSystemCategory(tx, userId, "transfer")
-  const tagIds = await resolveTagsForUser(tx, userId, input.tagNames)
+    ? await resolveCategoryForCompany(tx, scope, input.category!)
+    : await resolveSystemCategory(tx, scope, "transfer")
+  const tagIds = await resolveTagsForCompany(tx, scope, input.tagNames)
   const transferGroupId = randomUUID()
 
   const sourceLeg = await tx.financeTransaction.create({
     data: {
-      userId,
+      companyId: scope.companyId,
+      createdById: scope.userId,
       walletId: source.id,
       categoryId,
       type: "TRANSFER",
@@ -526,7 +581,8 @@ export async function createTransferTransaction(
   })
   const destinationLeg = await tx.financeTransaction.create({
     data: {
-      userId,
+      companyId: scope.companyId,
+      createdById: scope.userId,
       walletId: destination.id,
       categoryId,
       type: "TRANSFER",
@@ -550,7 +606,7 @@ export async function createTransferTransaction(
  */
 export async function adjustWalletBalance(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   input: {
     walletId: string
     targetActualBalance: Money
@@ -559,7 +615,7 @@ export async function adjustWalletBalance(
     tagNames: readonly string[]
   }
 ) {
-  const wallet = await getOwnedWallet(tx, userId, input.walletId)
+  const wallet = await getCompanyWallet(tx, scope.companyId, input.walletId)
   assertScale(
     input.targetActualBalance,
     wallet.currency.decimalPlaces,
@@ -569,13 +625,14 @@ export async function adjustWalletBalance(
   const delta = input.targetActualBalance.minus(wallet.balance)
   if (delta.isZero()) return { adjusted: false as const, id: null }
 
-  const categoryId = await resolveSystemCategory(tx, userId, "adjustment")
-  const tagIds = await resolveTagsForUser(tx, userId, input.tagNames)
+  const categoryId = await resolveSystemCategory(tx, scope, "adjustment")
+  const tagIds = await resolveTagsForCompany(tx, scope, input.tagNames)
   const direction = delta.gt(0) ? "INFLOW" : "OUTFLOW"
 
   const transaction = await tx.financeTransaction.create({
     data: {
-      userId,
+      companyId: scope.companyId,
+      createdById: scope.userId,
       walletId: wallet.id,
       categoryId,
       type: "ADJUSTMENT",
@@ -623,9 +680,9 @@ export type UpdateAdjustmentInput = {
   tagNames: readonly string[]
 }
 
-async function getOwnedTransaction(tx: Tx, userId: string, id: string) {
+async function getCompanyTransaction(tx: Tx, companyId: string, id: string) {
   const transaction = await tx.financeTransaction.findFirst({
-    where: { id, userId },
+    where: { id, companyId },
     include: { wallet: { include: { currency: true } } },
   })
   if (!transaction) throw new FinanceError("Transaction not found.")
@@ -640,53 +697,48 @@ async function getOwnedTransaction(tx: Tx, userId: string, id: string) {
  */
 export async function updateFinanceTransaction(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   id: string,
   input: UpdateSingleInput | UpdateTransferInput | UpdateAdjustmentInput
 ) {
-  const existing = await getOwnedTransaction(tx, userId, id)
+  const existing = await getCompanyTransaction(tx, scope.companyId, id)
 
   if (existing.transferGroupId) {
-    return updateTransferLegs(
-      tx,
-      userId,
-      existing,
-      input as UpdateTransferInput
-    )
+    return updateTransferLegs(tx, scope, existing, input as UpdateTransferInput)
   }
   if (existing.type === "ADJUSTMENT") {
-    return updateAdjustment(
-      tx,
-      userId,
-      existing,
-      input as UpdateAdjustmentInput
-    )
+    return updateAdjustment(tx, scope, existing, input as UpdateAdjustmentInput)
   }
-  return updateSingle(tx, userId, existing, input as UpdateSingleInput)
+  return updateSingle(tx, scope, existing, input as UpdateSingleInput)
 }
 
-type OwnedTransaction = Awaited<ReturnType<typeof getOwnedTransaction>>
+type OwnedTransaction = Awaited<ReturnType<typeof getCompanyTransaction>>
 
 async function updateSingle(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   existing: OwnedTransaction,
   input: UpdateSingleInput
 ) {
-  const newWallet = await getOwnedWallet(tx, userId, input.walletId, {
-    // Keeping the same (possibly archived) wallet is fine; moving to a
-    // different wallet requires it to be active.
-    requireActive: input.walletId === existing.walletId ? false : true,
-  })
+  const newWallet = await getCompanyWallet(
+    tx,
+    scope.companyId,
+    input.walletId,
+    {
+      // Keeping the same (possibly archived) wallet is fine; moving to a
+      // different wallet requires it to be active.
+      requireActive: input.walletId === existing.walletId ? false : true,
+    }
+  )
   assertPositive(input.amount)
   assertScale(input.amount, newWallet.currency.decimalPlaces)
 
-  const categoryId = await resolveCategoryForUser(tx, userId, {
+  const categoryId = await resolveCategoryForCompany(tx, scope, {
     categoryId: input.category.categoryId || existing.categoryId,
     newCategoryName: input.category.newCategoryName,
     newCategoryParentId: input.category.newCategoryParentId,
   })
-  const tagIds = await resolveTagsForUser(tx, userId, input.tagNames)
+  const tagIds = await resolveTagsForCompany(tx, scope, input.tagNames)
   const newDirection = input.type === "INCOME" ? "INFLOW" : "OUTFLOW"
 
   await applyBalanceDelta(
@@ -718,13 +770,13 @@ async function updateSingle(
 
 async function updateAdjustment(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   existing: OwnedTransaction,
   input: UpdateAdjustmentInput
 ) {
   assertPositive(input.amount)
   assertScale(input.amount, existing.wallet.currency.decimalPlaces)
-  const tagIds = await resolveTagsForUser(tx, userId, input.tagNames)
+  const tagIds = await resolveTagsForCompany(tx, scope, input.tagNames)
 
   await applyBalanceDelta(
     tx,
@@ -751,12 +803,15 @@ async function updateAdjustment(
 
 async function updateTransferLegs(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   existing: OwnedTransaction,
   input: UpdateTransferInput
 ) {
   const legs = await tx.financeTransaction.findMany({
-    where: { transferGroupId: existing.transferGroupId!, userId },
+    where: {
+      transferGroupId: existing.transferGroupId!,
+      companyId: scope.companyId,
+    },
     include: { wallet: { include: { currency: true } } },
   })
   const sourceLeg = legs.find((leg) => leg.direction === "OUTFLOW")
@@ -783,9 +838,9 @@ async function updateTransferLegs(
     input.category &&
     (input.category.categoryId || input.category.newCategoryName?.trim())
   const categoryId = hasCategoryInput
-    ? await resolveCategoryForUser(tx, userId, input.category!)
+    ? await resolveCategoryForCompany(tx, scope, input.category!)
     : sourceLeg.categoryId
-  const tagIds = await resolveTagsForUser(tx, userId, input.tagNames)
+  const tagIds = await resolveTagsForCompany(tx, scope, input.tagNames)
 
   // Reverse both legs, then apply the new amounts.
   await applyBalanceDelta(tx, sourceLeg.walletId, sourceLeg.amount)
@@ -826,14 +881,17 @@ async function updateTransferLegs(
  */
 export async function deleteFinanceTransaction(
   tx: Tx,
-  userId: string,
+  scope: FinanceScope,
   id: string
 ) {
-  const existing = await getOwnedTransaction(tx, userId, id)
+  const existing = await getCompanyTransaction(tx, scope.companyId, id)
 
   if (existing.transferGroupId) {
     const legs = await tx.financeTransaction.findMany({
-      where: { transferGroupId: existing.transferGroupId, userId },
+      where: {
+        transferGroupId: existing.transferGroupId,
+        companyId: scope.companyId,
+      },
     })
     for (const leg of legs) {
       await applyBalanceDelta(

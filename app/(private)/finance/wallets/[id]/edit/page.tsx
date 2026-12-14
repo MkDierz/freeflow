@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { requireSession } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth-session"
 import { formatMoney, toMoneyInputValue } from "@/lib/finance/money"
 import { getFinanceWalletForEdit } from "@/lib/finance/queries"
 import { setupFinanceForPage } from "@/lib/finance/setup"
@@ -22,10 +22,15 @@ export default async function EditWalletPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  const session = await requireSession()
-  await setupFinanceForPage(session.user.id)
+  const session = await requireFinanceFeature()
+  const scope = {
+    companyId: session.companyId,
+    membershipId: session.membershipId,
+    userId: session.user.id,
+  }
+  await setupFinanceForPage(scope)
   const { id } = await params
-  const wallet = await getFinanceWalletForEdit(session.user.id, id)
+  const wallet = await getFinanceWalletForEdit(scope, id)
   if (!wallet) notFound()
 
   const archived = wallet.archivedAt !== null
@@ -55,8 +60,7 @@ export default async function EditWalletPage({
               <CardHeader>
                 <CardTitle>Archived wallet</CardTitle>
                 <CardDescription>
-                  Restore this wallet to record adjustments or new
-                  transactions.
+                  Restore this wallet to record adjustments or new transactions.
                 </CardDescription>
               </CardHeader>
             </Card>

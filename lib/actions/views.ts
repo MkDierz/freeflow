@@ -13,13 +13,13 @@ function normalizeVisitorId(value: unknown): string | null {
 }
 
 export async function recordPostView(
-  slug: string,
+  postId: string,
   visitorId?: string | null
 ): Promise<{ ok: boolean }> {
-  if (!slug || typeof slug !== "string") return { ok: false }
+  if (!postId || typeof postId !== "string") return { ok: false }
 
   const post = await prisma.post.findUnique({
-    where: { slug },
+    where: { id: postId },
     select: { id: true, published: true },
   })
   if (!post?.published) return { ok: false }

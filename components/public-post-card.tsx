@@ -14,6 +14,14 @@ function formatDate(value: string | null) {
 
 export function PublicPostCard({ post }: { post: PublicPostCardData }) {
   const date = formatDate(post.publishedAt ?? post.updatedAt)
+  const postHref =
+    post.companySlug === "freeflow"
+      ? `/post/${post.slug}`
+      : `/company/${post.companySlug}/${post.slug}`
+  const tagHref = (slug: string) =>
+    post.companySlug === "freeflow"
+      ? `/posts?tag=${slug}`
+      : `/company/${post.companySlug}?tag=${slug}`
 
   return (
     <article className="flex min-w-0 flex-col gap-3">
@@ -34,7 +42,7 @@ export function PublicPostCard({ post }: { post: PublicPostCardData }) {
       )}
       <div className="flex min-w-0 flex-col gap-2">
         <h3 className="text-lg leading-snug font-semibold tracking-tight">
-          <Link href={`/post/${post.slug}`} className="hover:underline">
+          <Link href={postHref} className="hover:underline">
             {post.title}
           </Link>
         </h3>
@@ -56,7 +64,7 @@ export function PublicPostCard({ post }: { post: PublicPostCardData }) {
               <Badge
                 key={tag.slug}
                 variant="outline"
-                render={<Link href={`/posts?tag=${tag.slug}`} />}
+                render={<Link href={tagHref(tag.slug)} />}
               >
                 {tag.name}
               </Badge>

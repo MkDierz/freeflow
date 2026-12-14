@@ -57,7 +57,7 @@ export default async function AdminRolesPage({
 }: {
   searchParams: Promise<RawSearchParams>
 }) {
-  await requireFeature("roles")
+  const session = await requireFeature("roles")
   const raw = await searchParams
   const query: RoleManagementQuery = {
     query: readString(raw, "query", "", 120),
@@ -72,7 +72,7 @@ export default async function AdminRolesPage({
     page: readPositiveInteger(raw, "page", 1),
     pageSize: readPageSize(raw, "pageSize", 10, PAGE_SIZES),
   }
-  const result = await getRoles(query)
+  const result = await getRoles(query, session.companyId)
   const currentParams = new URLSearchParams()
   for (const [key, value] of Object.entries(raw)) {
     if (value === undefined) continue

@@ -86,7 +86,8 @@ export function getLastDateKeys(
 
 async function fetchDailyViews(
   range: AnalyticsRange,
-  postId?: string
+  postId?: string,
+  companyId?: string
 ): Promise<DailyViewsResult> {
   const timeZone = getSiteTimeZone()
   const keys = getLastDateKeys(range, new Date(), timeZone)
@@ -95,6 +96,7 @@ async function fetchDailyViews(
     where: {
       date: { gte: dateKeyToDbDate(keys[0]) },
       ...(postId ? { postId } : {}),
+      ...(companyId ? { post: { companyId } } : {}),
     },
     _sum: { views: true, uniqueViews: true },
     orderBy: { date: "asc" },
@@ -124,8 +126,8 @@ async function fetchDailyViews(
   }
 }
 
-export function getSiteDailyViews(range: AnalyticsRange) {
-  return fetchDailyViews(range)
+export function getSiteDailyViews(range: AnalyticsRange, companyId?: string) {
+  return fetchDailyViews(range, undefined, companyId)
 }
 
 export function getPostDailyViews(postId: string, range: AnalyticsRange) {

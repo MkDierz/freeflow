@@ -13,7 +13,7 @@ export default async function AdminTagsPage({
   const rawSearchParams = await searchParams
   const query = parseTagsQuery(rawSearchParams)
   const currentParams = toURLSearchParams(rawSearchParams)
-  const result = await getTags(query, session.user.id)
+  const result = await getTags(query, session.companyId)
 
   return (
     <>

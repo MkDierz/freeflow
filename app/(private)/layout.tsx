@@ -1,4 +1,5 @@
 import {
+  Building2Icon,
   CoinsIcon,
   FileTextIcon,
   FolderTreeIcon,
@@ -14,7 +15,12 @@ import {
 import { AppSidebar } from "@/components/app-sidebar"
 import type { NavItem } from "@/components/nav-main"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { getPermissions, requireSession } from "@/lib/auth-session"
+import {
+  getTenantContext,
+  getUserCompanies,
+  isPlatformAdmin,
+  requireSession,
+} from "@/lib/auth-session"
 
 const NAVIGATION: NavItem[] = [
   {
@@ -27,7 +33,6 @@ const NAVIGATION: NavItem[] = [
     title: "Finance",
     url: "/finance",
     featureKey: "finance",
-    always: true,
     icon: <WalletIcon />,
   },
   {
@@ -38,28 +43,22 @@ const NAVIGATION: NavItem[] = [
   },
   { title: "Tags", url: "/admin/tags", featureKey: "tags", icon: <TagsIcon /> },
   {
-    title: "User Management",
+    title: "Members",
     url: "/admin/users",
     featureKey: "users",
     icon: <UsersIcon />,
   },
   {
-    title: "Role Management",
+    title: "Roles",
     url: "/admin/roles",
     featureKey: "roles",
     icon: <ShieldCheckIcon />,
   },
   {
-    title: "Feature Management",
-    url: "/admin/features",
-    featureKey: "features",
-    icon: <ListIcon />,
-  },
-  {
-    title: "Finance Currencies",
-    url: "/admin/finance/currencies",
-    featureKey: "finance-admin",
-    icon: <CoinsIcon />,
+    title: "Company Settings",
+    url: "/admin/company",
+    featureKey: "company-settings",
+    icon: <Building2Icon />,
   },
   {
     title: "Finance Categories",
@@ -73,6 +72,27 @@ const NAVIGATION: NavItem[] = [
     featureKey: "finance-admin",
     icon: <TagIcon />,
   },
+  {
+    title: "Companies",
+    url: "/platform/companies",
+    featureKey: "platform",
+    platformOnly: true,
+    icon: <Building2Icon />,
+  },
+  {
+    title: "Finance Currencies",
+    url: "/admin/finance/currencies",
+    featureKey: "platform",
+    platformOnly: true,
+    icon: <CoinsIcon />,
+  },
+  {
+    title: "Feature Management",
+    url: "/admin/features",
+    featureKey: "platform",
+    platformOnly: true,
+    icon: <ListIcon />,
+  },
 ]
 
 export default async function PrivateLayout({
@@ -81,10 +101,16 @@ export default async function PrivateLayout({
   children: React.ReactNode
 }>) {
   const session = await requireSession()
-  const permissions = await getPermissions(session.user.id)
-  const enabledFeatures = new Set(permissions.features)
-  const navigation = NAVIGATION.filter(
-    (item) => item.always || enabledFeatures.has(item.featureKey)
+  const tenant = await getTenantContext()
+  const [companies, platform] = await Promise.all([
+    getUserCompanies(session.user.id),
+    isPlatformAdmin(session.user.id),
+  ])
+  const enabledFeatures = new Set(tenant?.features ?? [])
+  const navigation = NAVIGATION.filter((item) =>
+    item.platformOnly
+      ? platform
+      : tenant !== null && enabledFeatures.has(item.featureKey)
   )
 
   return (
@@ -96,7 +122,12 @@ export default async function PrivateLayout({
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" navigation={navigation} />
+      <AppSidebar
+        variant="inset"
+        navigation={navigation}
+        companies={companies}
+        activeCompanyId={tenant?.companyId ?? null}
+      />
       <SidebarInset className="min-w-0">{children}</SidebarInset>
     </SidebarProvider>
   )

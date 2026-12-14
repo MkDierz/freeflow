@@ -3,13 +3,14 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 
-import { setUserRoles } from "@/lib/actions/users"
+import { setMemberRole } from "@/lib/actions/users"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
@@ -24,14 +25,14 @@ export function UserRolesEditor({
   userId,
   name,
   email,
-  roleIds,
+  roleId,
   roleOptions,
   isCurrentUser,
 }: {
   userId: string
   name: string
   email: string
-  roleIds: string[]
+  roleId: string | null
   roleOptions: UserRoleOption[]
   isCurrentUser: boolean
 }) {
@@ -39,23 +40,18 @@ export function UserRolesEditor({
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
-  const selectedRoleIds = new Set(roleIds)
 
-  function updateRole(roleId: string, checked: boolean) {
-    if (isCurrentUser || isPending) return
-
-    const nextRoleIds = checked
-      ? [...roleIds, roleId]
-      : roleIds.filter((id) => id !== roleId)
-    const uniqueRoleIds = [...new Set(nextRoleIds)]
+  function updateRole(nextRoleId: string) {
+    if (isCurrentUser || isPending || nextRoleId === roleId) return
 
     setError(null)
     startTransition(async () => {
-      const result = await setUserRoles(userId, uniqueRoleIds)
+      const result = await setMemberRole(userId, nextRoleId)
       if (!result.ok) {
-        setError(result.formError ?? "Unable to update user roles.")
+        setError(result.formError ?? "Unable to update member role.")
         return
       }
+      setOpen(false)
       router.refresh()
     })
   }
@@ -71,25 +67,28 @@ export function UserRolesEditor({
             : undefined
         }
       >
-        {isPending ? "Saving…" : "Edit roles"}
+        {isPending ? "Saving…" : "Edit role"}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
           {roleOptions.length ? (
-            roleOptions.map((role) => (
-              <DropdownMenuCheckboxItem
-                key={role.id}
-                checked={selectedRoleIds.has(role.id)}
-                disabled={isPending}
-                closeOnClick={false}
-                onCheckedChange={(checked) => updateRole(role.id, checked)}
-              >
-                <span className="truncate">
-                  {role.name}
-                  {role.disabled ? " (disabled)" : ""}
-                </span>
-              </DropdownMenuCheckboxItem>
-            ))
+            <DropdownMenuRadioGroup
+              value={roleId ?? ""}
+              onValueChange={updateRole}
+            >
+              {roleOptions.map((role) => (
+                <DropdownMenuRadioItem
+                  key={role.id}
+                  value={role.id}
+                  disabled={isPending}
+                >
+                  <span className="truncate">
+                    {role.name}
+                    {role.disabled ? " (disabled)" : ""}
+                  </span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
           ) : (
             <p className="px-1.5 py-1 text-sm text-muted-foreground">
               No roles available.
@@ -106,7 +105,7 @@ export function UserRolesEditor({
             You cannot change your own account roles.
           </p>
         ) : null}
-        <span className="sr-only">Change roles for {name || email}</span>
+        <span className="sr-only">Change role for {name || email}</span>
       </DropdownMenuContent>
     </DropdownMenu>
   )

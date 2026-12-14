@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client"
 
 import { prisma } from "@/lib/db"
+import type { FinanceScope } from "@/lib/finance/ledger"
 import { toMoneyString, type FinanceCurrencyLike } from "@/lib/finance/money"
 import { formatCategoryName } from "@/lib/finance/normalize"
 import {
@@ -163,10 +164,10 @@ function walletRow(wallet: {
 }
 
 export async function getFinanceWallets(
-  userId: string
+  scope: FinanceScope
 ): Promise<FinanceWalletRow[]> {
   const wallets = await prisma.financeWallet.findMany({
-    where: { userId },
+    where: { companyId: scope.companyId },
     orderBy: [{ archivedAt: "asc" }, { createdAt: "asc" }],
     include: {
       currency: true,
@@ -177,11 +178,11 @@ export async function getFinanceWallets(
 }
 
 export async function getFinanceWalletForEdit(
-  userId: string,
+  scope: FinanceScope,
   id: string
 ): Promise<FinanceWalletRow | null> {
   const wallet = await prisma.financeWallet.findFirst({
-    where: { id, userId },
+    where: { id, companyId: scope.companyId },
     include: {
       currency: true,
       _count: { select: { transactions: true } },
@@ -199,36 +200,44 @@ export async function getActiveCurrencies(): Promise<FinanceCurrencyRow[]> {
 }
 
 export async function getUserCategories(
-  userId: string
+  scope: FinanceScope
 ): Promise<UserCategoryRow[]> {
-  const [links, counts] = await Promise.all([
-    prisma.userFinanceCategory.findMany({
-      where: { userId },
-      include: {
-        category: { include: { parent: true } },
+  const [categories, links, counts] = await Promise.all([
+    prisma.financeCategory.findMany({
+      where: {
+        OR: [{ companyId: scope.companyId }, { companyId: null }],
       },
+      include: { parent: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.membershipFinanceCategory.findMany({
+      where: { membershipId: scope.membershipId },
+      select: { categoryId: true, isHidden: true },
     }),
     prisma.financeTransaction.groupBy({
       by: ["categoryId"],
-      where: { userId },
+      where: { companyId: scope.companyId },
       _count: { _all: true },
     }),
   ])
   const countByCategory = new Map(
     counts.map((row) => [row.categoryId, row._count._all])
   )
+  const hiddenByCategory = new Map(
+    links.map((link) => [link.categoryId, link.isHidden])
+  )
 
-  return links.map((link) => ({
-    id: link.category.id,
-    name: link.category.name,
-    displayName: formatCategoryName(link.category.name),
-    parentId: link.category.parentId,
-    parentDisplayName: link.category.parent
-      ? formatCategoryName(link.category.parent.name)
+  return categories.map((category) => ({
+    id: category.id,
+    name: category.name,
+    displayName: formatCategoryName(category.name),
+    parentId: category.parentId,
+    parentDisplayName: category.parent
+      ? formatCategoryName(category.parent.name)
       : null,
-    isSystem: link.category.isSystem,
-    isHidden: link.isHidden,
-    transactionCount: countByCategory.get(link.category.id) ?? 0,
+    isSystem: category.isSystem,
+    isHidden: hiddenByCategory.get(category.id) ?? false,
+    transactionCount: countByCategory.get(category.id) ?? 0,
   }))
 }
 
@@ -264,22 +273,24 @@ export function buildVisibleCategoryTree(
 }
 
 export async function getUserFinanceTags(
-  userId: string
+  scope: FinanceScope
 ): Promise<FinanceTagOption[]> {
-  const links = await prisma.userFinanceTag.findMany({
-    where: { userId },
-    include: { tag: true },
-    orderBy: { tag: { slug: "asc" } },
+  const tags = await prisma.financeTag.findMany({
+    where: {
+      OR: [{ companyId: scope.companyId }, { companyId: null }],
+    },
+    orderBy: { slug: "asc" },
+    select: { id: true, slug: true },
   })
-  return links.map((link) => ({ id: link.tag.id, slug: link.tag.slug }))
+  return tags.map((tag) => ({ id: tag.id, slug: tag.slug }))
 }
 
 export async function getFinanceTransactionForEdit(
-  userId: string,
+  scope: FinanceScope,
   id: string
 ): Promise<FinanceTransactionForEdit | null> {
   const transaction = await prisma.financeTransaction.findFirst({
-    where: { id, userId },
+    where: { id, companyId: scope.companyId },
     include: {
       wallet: { include: { currency: true } },
       category: true,
@@ -305,7 +316,10 @@ export async function getFinanceTransactionForEdit(
 
   if (transaction.transferGroupId) {
     const legs = await prisma.financeTransaction.findMany({
-      where: { transferGroupId: transaction.transferGroupId, userId },
+      where: {
+        transferGroupId: transaction.transferGroupId,
+        companyId: scope.companyId,
+      },
       include: { wallet: { include: { currency: true } } },
     })
     const source = legs.find((leg) => leg.direction === "OUTFLOW")
@@ -387,10 +401,10 @@ export function parseFinanceTransactionsQuery(
 }
 
 async function transactionWhere(
-  userId: string,
+  companyId: string,
   query: FinanceTransactionsQuery
 ): Promise<Prisma.FinanceTransactionWhereInput> {
-  const where: Prisma.FinanceTransactionWhereInput = { userId }
+  const where: Prisma.FinanceTransactionWhereInput = { companyId }
 
   if (query.wallet !== "all") where.walletId = query.wallet
   if (query.type !== "all")
@@ -513,11 +527,11 @@ export async function aggregateFinanceSummary(
     }))
 }
 
-/** Current-month per-currency summary across all of the user's wallets. */
-export async function getFinanceMonthlySummary(userId: string) {
+/** Current-month per-currency summary across all of the company's wallets. */
+export async function getFinanceMonthlySummary(scope: FinanceScope) {
   const { from, to } = getCurrentMonthRange()
   const wallets = await prisma.financeWallet.findMany({
-    where: { userId, archivedAt: null },
+    where: { companyId: scope.companyId, archivedAt: null },
     select: { currency: true },
   })
   const currencies = new Map<string, FinanceCurrencyRow>()
@@ -526,19 +540,19 @@ export async function getFinanceMonthlySummary(userId: string) {
     currencies.set(currency.id, currency)
   }
   return aggregateFinanceSummary(
-    { userId, occurredAt: { gte: from, lt: to } },
+    { companyId: scope.companyId, occurredAt: { gte: from, lt: to } },
     [...currencies.values()]
   )
 }
 
 export async function getFinanceTransactions(
-  userId: string,
+  scope: FinanceScope,
   query: FinanceTransactionsQuery
 ): Promise<{
   result: PagedResult<FinanceTransactionRow>
   summary: FinanceCurrencySummary[]
 }> {
-  const where = await transactionWhere(userId, query)
+  const where = await transactionWhere(scope.companyId, query)
   const total = await prisma.financeTransaction.count({ where })
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize))
   const page = Math.min(Math.max(query.page, 1), pageCount)
@@ -725,27 +739,35 @@ export type MasterCategoryRow = {
 }
 
 export async function getMasterCategoriesAdmin(
+  companyId: string,
   search: string
 ): Promise<MasterCategoryRow[]> {
   const term = search.trim()
   const categories = await prisma.financeCategory.findMany({
-    where: term
-      ? {
-          OR: [
-            { name: { contains: term, mode: "insensitive" } },
-            {
-              parent: {
-                name: { contains: term, mode: "insensitive" },
+    where: {
+      companyId,
+      ...(term
+        ? {
+            OR: [
+              { name: { contains: term, mode: "insensitive" } },
+              {
+                parent: {
+                  name: { contains: term, mode: "insensitive" },
+                },
               },
-            },
-          ],
-        }
-      : {},
+            ],
+          }
+        : {}),
+    },
     orderBy: [{ parentId: "asc" }, { name: "asc" }],
     include: {
       parent: true,
       _count: {
-        select: { children: true, transactions: true, userCategories: true },
+        select: {
+          children: true,
+          transactions: true,
+          membershipCategories: true,
+        },
       },
     },
     take: 500,
@@ -761,7 +783,7 @@ export async function getMasterCategoriesAdmin(
     isSystem: category.isSystem,
     childCount: category._count.children,
     transactionCount: category._count.transactions,
-    userCount: category._count.userCategories,
+    userCount: category._count.membershipCategories,
     updatedAt: category.updatedAt.toISOString(),
   }))
 }
@@ -776,15 +798,19 @@ export type MasterFinanceTagRow = {
 }
 
 export async function getMasterFinanceTagsAdmin(
+  companyId: string,
   search: string
 ): Promise<MasterFinanceTagRow[]> {
   const term = search.trim()
   const tags = await prisma.financeTag.findMany({
-    where: term ? { slug: { contains: term, mode: "insensitive" } } : {},
+    where: {
+      companyId,
+      ...(term ? { slug: { contains: term, mode: "insensitive" } } : {}),
+    },
     orderBy: { slug: "asc" },
     include: {
       _count: {
-        select: { transactions: true, userTags: true },
+        select: { transactions: true, membershipTags: true },
       },
     },
     take: 500,
@@ -794,14 +820,14 @@ export async function getMasterFinanceTagsAdmin(
     slug: tag.slug,
     isSystem: tag.isSystem,
     transactionCount: tag._count.transactions,
-    userCount: tag._count.userTags,
+    userCount: tag._count.membershipTags,
     updatedAt: tag.updatedAt.toISOString(),
   }))
 }
 
-export async function getMasterCategoryForEdit(id: string) {
-  const category = await prisma.financeCategory.findUnique({
-    where: { id },
+export async function getMasterCategoryForEdit(companyId: string, id: string) {
+  const category = await prisma.financeCategory.findFirst({
+    where: { id, companyId },
     include: { _count: { select: { children: true } } },
   })
   if (!category) return null
@@ -815,15 +841,24 @@ export async function getMasterCategoryForEdit(id: string) {
   }
 }
 
-export async function getMasterFinanceTagForEdit(id: string) {
-  const tag = await prisma.financeTag.findUnique({ where: { id } })
+export async function getMasterFinanceTagForEdit(
+  companyId: string,
+  id: string
+) {
+  const tag = await prisma.financeTag.findFirst({
+    where: { id, companyId },
+  })
   if (!tag) return null
   return { id: tag.id, slug: tag.slug, isSystem: tag.isSystem }
 }
 
-export async function getRootCategoryOptions(excludeId?: string | null) {
+export async function getRootCategoryOptions(
+  companyId: string,
+  excludeId?: string | null
+) {
   const roots = await prisma.financeCategory.findMany({
     where: {
+      companyId,
       parentId: null,
       ...(excludeId ? { id: { not: excludeId } } : {}),
     },

@@ -16,8 +16,8 @@ export type NavItem = {
   featureKey: string
   icon: ReactNode
   group?: string
-  /** Shown to every signed-in user regardless of role features (personal finance). */
-  always?: boolean
+  /** Platform super-admin only (above company tenancy). */
+  platformOnly?: boolean
 }
 
 export function NavMain({ navigation }: { navigation: NavItem[] }) {

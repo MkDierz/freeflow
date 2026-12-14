@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { requireSession } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth-session"
 import { RESERVED_SYSTEM_CATEGORY_NAMES } from "@/lib/finance/normalize"
 import {
   buildVisibleCategoryTree,
@@ -25,7 +25,13 @@ function isReserved(row: UserCategoryRow) {
   )
 }
 
-function CategoryRow({ row, indent }: { row: UserCategoryRow; indent?: boolean }) {
+function CategoryRow({
+  row,
+  indent,
+}: {
+  row: UserCategoryRow
+  indent?: boolean
+}) {
   return (
     <div
       className={
@@ -51,9 +57,14 @@ function CategoryRow({ row, indent }: { row: UserCategoryRow; indent?: boolean }
 }
 
 export default async function FinanceCategoriesPage() {
-  const session = await requireSession()
-  const setupError = await setupFinanceForPage(session.user.id)
-  const rows = setupError ? [] : await getUserCategories(session.user.id)
+  const session = await requireFinanceFeature()
+  const scope = {
+    companyId: session.companyId,
+    membershipId: session.membershipId,
+    userId: session.user.id,
+  }
+  const setupError = await setupFinanceForPage(scope)
+  const rows = setupError ? [] : await getUserCategories(scope)
   const tree = buildVisibleCategoryTree(rows)
   const hiddenRows = rows.filter((row) => row.isHidden)
 
@@ -112,7 +123,11 @@ export default async function FinanceCategoriesPage() {
                   </CardHeader>
                   <CardContent className="flex flex-col">
                     {hiddenRows.map((row) => (
-                      <CategoryRow key={row.id} row={row} indent={!!row.parentId} />
+                      <CategoryRow
+                        key={row.id}
+                        row={row}
+                        indent={!!row.parentId}
+                      />
                     ))}
                   </CardContent>
                 </Card>

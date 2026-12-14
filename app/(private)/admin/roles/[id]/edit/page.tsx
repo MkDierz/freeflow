@@ -10,10 +10,10 @@ export default async function EditRolePage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requireFeature("roles")
+  const session = await requireFeature("roles")
   const { id } = await params
   const [role, features] = await Promise.all([
-    getRoleForEdit(id),
+    getRoleForEdit(session.companyId, id),
     getFeatureOptions(),
   ])
   if (!role) notFound()

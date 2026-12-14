@@ -11,6 +11,8 @@ import { ArticleJsonLd } from "@/components/seo/article-json-ld"
 import { sanitizeRichText } from "@/lib/content"
 import { getPostAuthorName } from "@/lib/post-author"
 import {
+  DEFAULT_COMPANY_SLUG,
+  getCompanyBySlug,
   getPublishedPostBySlug,
   getPublishedPostSlugs,
 } from "@/lib/public-posts"
@@ -19,6 +21,15 @@ import { getSiteUrl } from "@/lib/site"
 export const revalidate = 60
 
 type PageProps = { params: Promise<{ slug: string }> }
+
+/** Global /post/[slug] is the default company's public face only. */
+async function getDefaultCompanyPost(slug: string) {
+  const company = await getCompanyBySlug(DEFAULT_COMPANY_SLUG)
+  if (!company || company.disabled || company.blogVisibility !== "PUBLIC") {
+    return null
+  }
+  return getPublishedPostBySlug(slug, company.id)
+}
 
 function renderedDate(value: Date | null, label: string) {
   if (!value) return null
@@ -37,7 +48,7 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const post = await getPublishedPostBySlug(slug)
+  const post = await getDefaultCompanyPost(slug)
   if (!post) return {}
 
   const siteUrl = getSiteUrl()
@@ -74,13 +85,15 @@ export async function generateMetadata({
 }
 
 export async function generateStaticParams() {
-  const posts = await getPublishedPostSlugs()
+  const company = await getCompanyBySlug(DEFAULT_COMPANY_SLUG)
+  if (!company) return []
+  const posts = await getPublishedPostSlugs(company.id)
   return posts.map((post) => ({ slug: post.slug }))
 }
 
 export default async function PostPage({ params }: PageProps) {
   const { slug } = await params
-  const post = await getPublishedPostBySlug(slug)
+  const post = await getDefaultCompanyPost(slug)
   if (!post) notFound()
 
   const siteUrl = getSiteUrl()
@@ -121,7 +134,7 @@ export default async function PostPage({ params }: PageProps) {
         <ArrowLeftIcon aria-hidden="true" className="size-4" />
         Back to posts
       </Link>
-      <PostViewTracker slug={post.slug} />
+      <PostViewTracker postId={post.id} />
       <ArticleJsonLd data={jsonLd} />
       <header className="flex flex-col gap-4">
         {post.coverImage ? (

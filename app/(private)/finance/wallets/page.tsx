@@ -5,21 +5,29 @@ import { SiteHeader } from "@/components/site-header"
 import { WalletCard } from "@/components/finance/wallet-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { requireSession } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth-session"
 import { getFinanceWallets } from "@/lib/finance/queries"
 import { setupFinanceForPage } from "@/lib/finance/setup"
 
 export default async function FinanceWalletsPage() {
-  const session = await requireSession()
-  const setupError = await setupFinanceForPage(session.user.id)
-  const wallets = setupError ? [] : await getFinanceWallets(session.user.id)
+  const session = await requireFinanceFeature()
+  const scope = {
+    companyId: session.companyId,
+    membershipId: session.membershipId,
+    userId: session.user.id,
+  }
+  const setupError = await setupFinanceForPage(scope)
+  const wallets = setupError ? [] : await getFinanceWallets(scope)
   const activeWallets = wallets.filter((wallet) => !wallet.archivedAt)
   const archivedWallets = wallets.filter((wallet) => wallet.archivedAt)
 
   return (
     <>
       <SiteHeader title="Wallets">
-        <Button render={<Link href="/finance/wallets/new" />} nativeButton={false}>
+        <Button
+          render={<Link href="/finance/wallets/new" />}
+          nativeButton={false}
+        >
           <PlusIcon aria-hidden="true" data-icon="inline-start" />
           New Wallet
         </Button>

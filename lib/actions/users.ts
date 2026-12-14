@@ -11,9 +11,9 @@ function safeError(formError: string): ActionResult {
   return { ok: false, formError }
 }
 
-class UserRoleMutationError extends Error {}
+class MemberMutationError extends Error {}
 
-function revalidateUserRolePaths() {
+function revalidateMemberPaths() {
   revalidatePath("/admin/users")
   revalidatePath("/admin/roles")
   revalidatePath("/admin/features")
@@ -21,104 +21,88 @@ function revalidateUserRolePaths() {
   revalidatePath("/", "layout")
 }
 
-export async function setUserRoles(
+/** Set (replace) a member's single role within the active company. */
+export async function setMemberRole(
   userId: string,
-  roleIds: string[]
+  roleId: string
 ): Promise<ActionResult> {
   const session = await requireFeature("users")
   if (!userId || typeof userId !== "string")
     return safeError("Missing user id.")
+  if (!roleId || typeof roleId !== "string")
+    return safeError("Invalid role selection.")
   if (userId === session.user.id) {
     return safeError("You cannot change your own account roles.")
   }
-  if (
-    !Array.isArray(roleIds) ||
-    roleIds.some((roleId) => typeof roleId !== "string" || !roleId)
-  ) {
-    return safeError("Invalid role selection.")
-  }
-
-  const nextRoleIds = [...new Set(roleIds)]
 
   try {
     const changed = await prisma.$transaction(async (tx) => {
-      // Repeat the self check inside the mutation boundary; never rely on UI hiding.
       if (userId === session.user.id) {
-        throw new UserRoleMutationError(
+        throw new MemberMutationError(
           "You cannot change your own account roles."
         )
       }
 
-      const current = await tx.user.findUnique({
-        where: { id: userId },
-        include: { roles: true },
+      const membership = await tx.companyMembership.findFirst({
+        where: { userId, companyId: session.companyId },
+        include: { role: true, user: true },
       })
-      if (!current) throw new UserRoleMutationError("User not found.")
+      if (!membership) throw new MemberMutationError("Member not found.")
+      if (membership.roleId === roleId) return false
 
-      const validRoles = nextRoleIds.length
-        ? await tx.role.findMany({
-            where: { id: { in: nextRoleIds } },
-            select: { id: true },
-          })
-        : []
-      if (validRoles.length !== nextRoleIds.length) {
-        throw new UserRoleMutationError("Invalid role selection.")
+      const nextRole = await tx.role.findFirst({
+        where: { id: roleId, companyId: session.companyId },
+        select: { id: true, key: true },
+      })
+      if (!nextRole) {
+        throw new MemberMutationError("Invalid role selection.")
       }
 
-      const currentRoleIds = current.roles.map((item) => item.roleId).sort()
-      const sortedNextRoleIds = [...nextRoleIds].sort()
-      const rolesChanged =
-        currentRoleIds.join("\n") !== sortedNextRoleIds.join("\n")
-      if (!rolesChanged) return false
-
-      const adminRole = await tx.role.findUnique({
-        where: { key: "admin" },
-        select: { id: true, disabled: true },
-      })
       const removingAdmin =
-        Boolean(adminRole) &&
-        !adminRole?.disabled &&
-        current.roles.some((item) => item.roleId === adminRole?.id) &&
-        !nextRoleIds.includes(adminRole?.id ?? "")
-
-      if (removingAdmin && !current.disabled && adminRole) {
-        const remainingAdmins = await tx.userRole.count({
+        membership.role.key === "admin" && nextRole.key !== "admin"
+      if (
+        removingAdmin &&
+        !membership.disabled &&
+        !membership.user.disabled &&
+        !membership.role.disabled
+      ) {
+        const remainingAdmins = await tx.companyMembership.count({
           where: {
-            roleId: adminRole.id,
-            userId: { not: userId },
+            companyId: session.companyId,
+            disabled: false,
+            role: { key: "admin", disabled: false },
             user: { disabled: false },
+            userId: { not: userId },
           },
         })
         if (remainingAdmins === 0) {
-          throw new UserRoleMutationError(
-            "Cannot remove the last active admin."
+          throw new MemberMutationError(
+            "Cannot remove the last active admin of this company."
           )
         }
       }
 
-      await tx.userRole.deleteMany({ where: { userId } })
-      if (nextRoleIds.length) {
-        await tx.userRole.createMany({
-          data: nextRoleIds.map((roleId) => ({ userId, roleId })),
-        })
-      }
-      await tx.user.update({
-        where: { id: userId },
-        data: { updatedAt: new Date() },
+      await tx.companyMembership.update({
+        where: { id: membership.id },
+        data: { roleId, updatedAt: new Date() },
       })
       return true
     })
 
     if (!changed) return { ok: true, id: userId }
   } catch (error) {
-    if (error instanceof UserRoleMutationError) return safeError(error.message)
-    return safeError("Unable to update user roles.")
+    if (error instanceof MemberMutationError) return safeError(error.message)
+    return safeError("Unable to update member role.")
   }
 
-  revalidateUserRolePaths()
+  revalidateMemberPaths()
   return { ok: true, id: userId }
 }
 
+/**
+ * Enable/disable a membership within the active company (the global user
+ * account is untouched — other companies are unaffected).
+ */
 export async function setUserDisabled(
   userId: string,
   disabled: boolean
@@ -127,30 +111,34 @@ export async function setUserDisabled(
   if (!userId || typeof userId !== "string")
     return safeError("Missing user id.")
 
-  const current = await prisma.user.findUnique({
-    where: { id: userId },
-    include: {
-      roles: { include: { role: true }, where: { role: { key: "admin" } } },
-    },
+  const membership = await prisma.companyMembership.findFirst({
+    where: { userId, companyId: session.companyId },
+    include: { role: true, user: true },
   })
-  if (!current) return safeError("User not found.")
+  if (!membership) return safeError("Member not found.")
 
-  if (disabled && current.id === session.user.id) {
-    return safeError("You cannot disable your own account.")
+  if (disabled && membership.userId === session.user.id) {
+    return safeError("You cannot disable your own membership.")
   }
 
-  if (disabled && !current.disabled && current.roles.length > 0) {
-    const remainingAdmins = await countActiveAdmins(userId)
+  if (
+    disabled &&
+    !membership.disabled &&
+    !membership.user.disabled &&
+    membership.role.key === "admin" &&
+    !membership.role.disabled
+  ) {
+    const remainingAdmins = await countActiveAdmins(session.companyId, userId)
     if (remainingAdmins === 0) {
-      return safeError("Cannot disable the last active admin.")
+      return safeError("Cannot disable the last active admin of this company.")
     }
   }
 
-  if (current.disabled === disabled) return { ok: true, id: userId }
+  if (membership.disabled === disabled) return { ok: true, id: userId }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: userId }, data: { disabled } })
-    if (disabled) await tx.session.deleteMany({ where: { userId } })
+  await prisma.companyMembership.update({
+    where: { id: membership.id },
+    data: { disabled, updatedAt: new Date() },
   })
 
   revalidatePath("/admin/users")

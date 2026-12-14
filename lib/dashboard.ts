@@ -5,11 +5,12 @@ export type DashboardPost = {
   title: string
   slug: string
   published: boolean
+  companySlug: string
   updatedAt: string
   views: number
 }
 
-export async function getDashboardStats() {
+export async function getDashboardStats(companyId: string) {
   const [
     totalPublished,
     totalDrafts,
@@ -19,21 +20,25 @@ export async function getDashboardStats() {
     recentlyUpdated,
     topPosts,
   ] = await Promise.all([
-    prisma.post.count({ where: { published: true } }),
-    prisma.post.count({ where: { published: false } }),
-    prisma.tag.count(),
-    prisma.tag.count({ where: { posts: { none: {} } } }),
-    prisma.postStat.aggregate({ _sum: { views: true } }),
-    prisma.post.findMany({
-      orderBy: { updatedAt: "desc" },
-      take: 5,
-      include: { stat: true },
+    prisma.post.count({ where: { companyId, published: true } }),
+    prisma.post.count({ where: { companyId, published: false } }),
+    prisma.tag.count({ where: { companyId } }),
+    prisma.tag.count({ where: { companyId, posts: { none: {} } } }),
+    prisma.postStat.aggregate({
+      _sum: { views: true },
+      where: { post: { companyId } },
     }),
     prisma.post.findMany({
-      where: { published: true },
+      where: { companyId },
+      orderBy: { updatedAt: "desc" },
+      take: 5,
+      include: { stat: true, company: { select: { slug: true } } },
+    }),
+    prisma.post.findMany({
+      where: { companyId, published: true },
       orderBy: [{ stat: { views: "desc" } }, { updatedAt: "desc" }],
       take: 5,
-      include: { stat: true },
+      include: { stat: true, company: { select: { slug: true } } },
     }),
   ])
 
@@ -42,6 +47,7 @@ export async function getDashboardStats() {
     title: string
     slug: string
     published: boolean
+    company: { slug: string }
     updatedAt: Date
     stat: { views: number } | null
   }): DashboardPost {
@@ -50,6 +56,7 @@ export async function getDashboardStats() {
       title: post.title,
       slug: post.slug,
       published: post.published,
+      companySlug: post.company.slug,
       updatedAt: post.updatedAt.toISOString(),
       views: post.stat?.views ?? 0,
     }

@@ -10,7 +10,7 @@ import {
 } from "@/components/table-query-controls"
 import { Badge } from "@/components/ui/badge"
 import { SiteHeader } from "@/components/site-header"
-import { requireFeature } from "@/lib/auth-session"
+import { requirePlatformAdmin } from "@/lib/auth-session"
 import {
   getFeatureManagement,
   type FeatureManagementQuery,
@@ -50,7 +50,7 @@ export default async function AdminFeaturesPage({
 }: {
   searchParams: Promise<RawSearchParams>
 }) {
-  await requireFeature("features")
+  await requirePlatformAdmin()
   const raw = await searchParams
   const query: FeatureManagementQuery = {
     query: readString(raw, "query", "", 120),

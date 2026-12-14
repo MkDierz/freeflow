@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 
-import { isAdmin, requireWriterFeature } from "@/lib/auth-session"
+import { requireWriterFeature } from "@/lib/auth-session"
 import { prisma } from "@/lib/db"
 import { slugify } from "@/lib/content"
 import { normalizePostInput, postInputSchema } from "@/lib/validations/post"
@@ -38,25 +38,39 @@ function validationError(error: unknown): ActionResult {
   return safeError()
 }
 
-function revalidatePostPaths(oldSlug?: string | null, newSlug?: string | null) {
+function revalidatePostPaths(
+  companySlug: string,
+  oldSlug?: string | null,
+  newSlug?: string | null
+) {
   revalidatePath("/admin/posts")
   revalidatePath("/admin/tags")
   revalidatePath("/admin/posts/[id]/edit", "page")
   revalidatePath("/post/[slug]", "page")
+  revalidatePath("/company/[slug]", "page")
+  revalidatePath("/company/[slug]/[postSlug]", "page")
   revalidatePath("/sitemap.xml")
   revalidatePath("/")
   revalidatePath("/posts")
+  revalidatePath(`/company/${companySlug}`)
   if (oldSlug) revalidatePath(`/post/${oldSlug}`)
   if (newSlug) revalidatePath(`/post/${newSlug}`)
+  if (oldSlug) revalidatePath(`/company/${companySlug}/${oldSlug}`)
+  if (newSlug) revalidatePath(`/company/${companySlug}/${newSlug}`)
 }
 
-async function uniquePostSlug(base: string, excludeId?: string) {
+async function uniquePostSlug(
+  companyId: string,
+  base: string,
+  excludeId?: string
+) {
   const baseSlug = slugify(base) || `post-${Date.now().toString(36)}`
   let candidate = baseSlug
   let suffix = 2
   for (;;) {
-    const existing = await prisma.post.findUnique({
-      where: { slug: candidate },
+    const existing = await prisma.post.findFirst({
+      where: { companyId, slug: candidate },
+      select: { id: true },
     })
     if (!existing || existing.id === excludeId) return candidate
     candidate = `${baseSlug}-${suffix}`
@@ -66,12 +80,16 @@ async function uniquePostSlug(base: string, excludeId?: string) {
 
 async function findOrCreateTag(
   tx: Prisma.TransactionClient,
+  companyId: string,
   name: string
 ): Promise<string> {
   const slug = slugify(name) || `tag-${Date.now().toString(36)}`
-  const existing = await tx.tag.findUnique({ where: { slug } })
+  const existing = await tx.tag.findFirst({
+    where: { companyId, slug },
+    select: { id: true },
+  })
   if (existing) return existing.id
-  const created = await tx.tag.create({ data: { name, slug } })
+  const created = await tx.tag.create({ data: { companyId, name, slug } })
   return created.id
 }
 
@@ -98,16 +116,20 @@ export async function createPost(input: unknown): Promise<ActionResult> {
   if (!parsed.content.trim()) return contentRequiredError()
 
   try {
-    const slug = await uniquePostSlug(parsed.slug || parsed.title)
+    const slug = await uniquePostSlug(
+      session.companyId,
+      parsed.slug || parsed.title
+    )
     const now = new Date()
     const post = await prisma.$transaction(async (tx) => {
       const tagIds: string[] = []
       for (const tagName of parsed.tags) {
-        tagIds.push(await findOrCreateTag(tx, tagName))
+        tagIds.push(await findOrCreateTag(tx, session.companyId, tagName))
       }
 
       return tx.post.create({
         data: {
+          companyId: session.companyId,
           title: parsed.title,
           slug,
           content: parsed.content,
@@ -131,7 +153,7 @@ export async function createPost(input: unknown): Promise<ActionResult> {
       })
     })
 
-    revalidatePostPaths(null, post.slug)
+    revalidatePostPaths(session.tenant.company.slug, null, post.slug)
     return { ok: true, id: post.id, slug: post.slug }
   } catch {
     return safeError()
@@ -154,18 +176,17 @@ export async function updatePost(
   if (!parsed.content.trim()) return contentRequiredError()
 
   try {
-    const current = await prisma.post.findUnique({
-      where: { id },
+    const current = await prisma.post.findFirst({
+      where: { id, companyId: session.companyId },
       include: { tags: { include: { tag: true } } },
     })
     if (!current) return safeError("Post not found.")
 
-    const viewerIsAdmin = await isAdmin(session.user.id)
-    if (!viewerIsAdmin && current.authorId !== session.user.id) {
-      return safeError("You can only update your own posts.")
-    }
-
-    const slug = await uniquePostSlug(parsed.slug || parsed.title, id)
+    const slug = await uniquePostSlug(
+      session.companyId,
+      parsed.slug || parsed.title,
+      id
+    )
     const currentTagKeys = sorted(current.tags.map((item) => item.tag.slug))
     const nextTagKeys = tagKeysForNames(parsed.tags)
     const tagsChanged = currentTagKeys.join("\n") !== nextTagKeys.join("\n")
@@ -196,7 +217,7 @@ export async function updatePost(
       if (tagsChanged) {
         const tagIds: string[] = []
         for (const tagName of parsed.tags) {
-          tagIds.push(await findOrCreateTag(tx, tagName))
+          tagIds.push(await findOrCreateTag(tx, session.companyId, tagName))
         }
         await tx.postTag.deleteMany({ where: { postId: id } })
         if (tagIds.length) {
@@ -214,7 +235,7 @@ export async function updatePost(
       })
     })
 
-    revalidatePostPaths(current.slug, updated.slug)
+    revalidatePostPaths(session.tenant.company.slug, current.slug, updated.slug)
     return { ok: true, id, slug: updated.slug }
   } catch {
     return safeError()
@@ -226,16 +247,14 @@ export async function deletePost(id: string): Promise<ActionResult> {
   if (!id || typeof id !== "string") return safeError("Missing post id.")
 
   try {
-    const current = await prisma.post.findUnique({ where: { id } })
+    const current = await prisma.post.findFirst({
+      where: { id, companyId: session.companyId },
+      select: { id: true, slug: true },
+    })
     if (!current) return safeError("Post not found.")
 
-    const viewerIsAdmin = await isAdmin(session.user.id)
-    if (!viewerIsAdmin && current.authorId !== session.user.id) {
-      return safeError("You can only delete your own posts.")
-    }
-
     await prisma.post.delete({ where: { id } })
-    revalidatePostPaths(current.slug, null)
+    revalidatePostPaths(session.tenant.company.slug, current.slug, null)
     return { ok: true, id }
   } catch {
     return safeError()
@@ -244,20 +263,13 @@ export async function deletePost(id: string): Promise<ActionResult> {
 
 export async function getPostForEdit(id: string) {
   const session = await requireWriterFeature("posts")
-  const current = await prisma.post.findUnique({
-    where: { id },
+  return prisma.post.findFirst({
+    where: { id, companyId: session.companyId },
     include: {
       tags: { include: { tag: true }, orderBy: { tag: { name: "asc" } } },
       author: { select: { publicName: true, name: true } },
       stat: true,
+      company: { select: { slug: true } },
     },
   })
-  if (!current) return null
-  if (
-    current.authorId === session.user.id ||
-    (await isAdmin(session.user.id))
-  ) {
-    return current
-  }
-  return null
 }

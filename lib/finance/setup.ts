@@ -1,14 +1,19 @@
-import { FinanceError, ensureFinanceSetup } from "@/lib/finance/ledger"
+import {
+  FinanceError,
+  ensureFinanceSetup,
+  type FinanceScope,
+} from "@/lib/finance/ledger"
 
 /**
- * Run lazy finance provisioning for a page load, returning a user-facing
- * setup error message instead of throwing (pages render an alert).
+ * Run lazy company finance provisioning for a page load, returning a
+ * user-facing setup error message instead of throwing (pages render an
+ * alert).
  */
 export async function setupFinanceForPage(
-  userId: string
+  scope: FinanceScope
 ): Promise<string | null> {
   try {
-    await ensureFinanceSetup(userId)
+    await ensureFinanceSetup(scope)
     return null
   } catch (error) {
     if (error instanceof FinanceError) return error.message

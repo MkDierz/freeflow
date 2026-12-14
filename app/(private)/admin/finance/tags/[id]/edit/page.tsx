@@ -11,9 +11,9 @@ export default async function EditMasterFinanceTagPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   const { id } = await params
-  const tag = await getMasterFinanceTagForEdit(id)
+  const tag = await getMasterFinanceTagForEdit(session.companyId, id)
   if (!tag) notFound()
 
   return (

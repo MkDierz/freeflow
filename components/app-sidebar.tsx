@@ -2,6 +2,10 @@
 
 import * as React from "react"
 
+import {
+  CompanySwitcher,
+  type SwitcherCompany,
+} from "@/components/company-switcher"
 import { NavMain, type NavItem } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
 import {
@@ -10,27 +14,28 @@ import {
   SidebarFooter,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { CommandIcon } from "lucide-react"
 
 export function AppSidebar({
   navigation,
+  companies,
+  activeCompanyId,
   ...props
-}: React.ComponentProps<typeof Sidebar> & { navigation: NavItem[] }) {
+}: React.ComponentProps<typeof Sidebar> & {
+  navigation: NavItem[]
+  companies: SwitcherCompany[]
+  activeCompanyId: string | null
+}) {
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
-              render={<a href="/dashboard" />}
-            >
-              <CommandIcon className="size-5!" />
-              <span className="text-base font-semibold">Freeflow</span>
-            </SidebarMenuButton>
+            <CompanySwitcher
+              companies={companies}
+              activeCompanyId={activeCompanyId}
+            />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>

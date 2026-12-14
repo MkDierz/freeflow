@@ -1,6 +1,7 @@
 import { auth } from "../lib/auth"
+import { provisionCompanyRoles } from "../lib/companies"
 import { prisma } from "../lib/db"
-import { ensureFinanceSetup } from "../lib/finance/ledger"
+import { ensureFinanceSetup, type FinanceScope } from "../lib/finance/ledger"
 import { categoryNameKey } from "../lib/finance/normalize"
 
 function getRequiredAdminEmail(): string {
@@ -14,79 +15,66 @@ function getRequiredAdminEmail(): string {
 const adminEmail = getRequiredAdminEmail()
 const adminName = process.env.SEED_ADMIN_NAME ?? "Admin"
 
-async function seedRolesAndFeatures() {
-  const adminRole = await prisma.role.upsert({
-    where: { key: "admin" },
-    create: {
-      key: "admin",
-      name: "Admin",
-      description:
-        "Can read, write, delete, publish, and manage all posts + tags.",
-    },
-    update: { name: "Admin" },
-  })
+const FEATURE_DEFS = [
+  {
+    key: "dashboard",
+    name: "Dashboard",
+    description: "Company dashboard + stats",
+  },
+  { key: "posts", name: "Posts", description: "Blog post management" },
+  { key: "tags", name: "Tags", description: "Company tag management" },
+  { key: "finance", name: "Finance", description: "Company finance workspace" },
+  {
+    key: "finance-admin",
+    name: "Finance Admin",
+    description: "Manage this company's finance categories and tags",
+  },
+  {
+    key: "users",
+    name: "Members",
+    description: "Manage company members + roles",
+  },
+  { key: "roles", name: "Roles", description: "Company role management" },
+  {
+    key: "company-settings",
+    name: "Company Settings",
+    description: "Company profile + blog visibility/branding",
+  },
+  {
+    key: "features",
+    name: "Feature Management",
+    description: "Platform: view seeded application features",
+  },
+  {
+    key: "companies",
+    name: "Companies",
+    description: "Platform: manage companies on this deployment",
+  },
+]
 
-  const writerRole = await prisma.role.upsert({
-    where: { key: "writter" },
-    create: {
-      key: "writter",
-      name: "Writter",
-      description:
-        "Can read, write, delete, publish, and tag their own posts + shared tags.",
-    },
-    update: { name: "Writter" },
-  })
-
-  const sharedFeatureDefs = [
-    { key: "posts", name: "Posts", description: "Blog post management" },
-    { key: "tags", name: "Tags", description: "Shared tag management" },
-    { key: "dashboard", name: "Dashboard", description: "Blog dashboard" },
-  ]
-  const adminFeatureDefs = [
-    {
-      key: "users",
-      name: "User Management",
-      description: "Enable/disable users",
-    },
-    {
-      key: "roles",
-      name: "Role Management",
-      description: "Add/disable roles + map features",
-    },
-    {
-      key: "features",
-      name: "Feature Management",
-      description: "View seeded application features",
-    },
-    {
-      key: "finance-admin",
-      name: "Finance Admin",
-      description: "Manage finance currencies, categories and tags",
-    },
-  ]
-
-  for (const featureDef of [...sharedFeatureDefs, ...adminFeatureDefs]) {
-    const feature = await prisma.feature.upsert({
-      where: { key: featureDef.key },
-      create: featureDef,
-      update: { name: featureDef.name, description: featureDef.description },
+async function seedFeatures() {
+  for (const def of FEATURE_DEFS) {
+    await prisma.feature.upsert({
+      where: { key: def.key },
+      create: def,
+      update: { name: def.name, description: def.description },
     })
-
-    const roles = adminFeatureDefs.some((item) => item.key === featureDef.key)
-      ? [adminRole]
-      : [adminRole, writerRole]
-    for (const role of roles) {
-      await prisma.roleFeature.upsert({
-        where: {
-          roleId_featureId: { roleId: role.id, featureId: feature.id },
-        },
-        create: { roleId: role.id, featureId: feature.id },
-        update: {},
-      })
-    }
   }
+}
 
-  return { adminRole, writerRole }
+async function getOrCreateDefaultCompany() {
+  const existing = await prisma.company.findFirst({
+    where: { slug: "freeflow" },
+  })
+  if (existing) return existing
+  return prisma.company.create({
+    data: {
+      name: "Freeflow",
+      slug: "freeflow",
+      blogDisplayName: "Freeflow",
+      blogVisibility: "PUBLIC",
+    },
+  })
 }
 
 async function seedAdmin() {
@@ -108,14 +96,31 @@ async function seedAdmin() {
     })
   }
 
-  const { adminRole } = await seedRolesAndFeatures()
-  await prisma.userRole.upsert({
-    where: { userId_roleId: { userId: admin.id, roleId: adminRole.id } },
-    create: { userId: admin.id, roleId: adminRole.id },
-    update: {},
+  await seedFeatures()
+  const company = await getOrCreateDefaultCompany()
+
+  const membership = await prisma.$transaction(async (tx) => {
+    const roles = await provisionCompanyRoles(tx, company.id)
+    await tx.user.update({
+      where: { id: admin.id },
+      data: { isPlatformAdmin: true },
+    })
+    const existingMembership = await tx.companyMembership.findFirst({
+      where: { userId: admin.id, companyId: company.id },
+      select: { id: true },
+    })
+    if (existingMembership) return existingMembership
+    return tx.companyMembership.create({
+      data: {
+        userId: admin.id,
+        companyId: company.id,
+        roleId: roles.admin.id,
+      },
+      select: { id: true },
+    })
   })
 
-  return admin
+  return { admin, company, membership }
 }
 
 async function seedFinanceReferenceData() {
@@ -173,6 +178,8 @@ async function seedFinanceReferenceData() {
     })
   }
 
+  // System categories/tags are platform templates (companyId = null) linked
+  // into each company membership at finance setup time.
   const categoryTree: Array<{ name: string; children?: string[] }> = [
     { name: "adjustment" },
     { name: "transfer" },
@@ -196,28 +203,38 @@ async function seedFinanceReferenceData() {
 
   for (const root of categoryTree) {
     const rootKey = categoryNameKey(null, root.name)
-    const rootCategory = await prisma.financeCategory.upsert({
-      where: { nameKey: rootKey },
-      create: {
-        name: root.name,
-        nameKey: rootKey,
-        parentId: null,
-        isSystem: true,
-      },
-      update: { isSystem: true },
+    let rootCategory = await prisma.financeCategory.findFirst({
+      where: { companyId: null, nameKey: rootKey },
+      include: { children: true },
     })
-    for (const childName of root.children ?? []) {
-      const childKey = categoryNameKey(rootCategory.id, childName)
-      await prisma.financeCategory.upsert({
-        where: { nameKey: childKey },
-        create: {
-          name: childName,
-          nameKey: childKey,
-          parentId: rootCategory.id,
+    if (!rootCategory) {
+      rootCategory = await prisma.financeCategory.create({
+        data: {
+          companyId: null,
+          name: root.name,
+          nameKey: rootKey,
+          parentId: null,
           isSystem: true,
         },
-        update: { isSystem: true },
+        include: { children: true },
       })
+    }
+    for (const childName of root.children ?? []) {
+      const childKey = categoryNameKey(rootCategory.id, childName)
+      const existingChild = rootCategory.children.find(
+        (child) => child.nameKey === childKey
+      )
+      if (!existingChild) {
+        await prisma.financeCategory.create({
+          data: {
+            companyId: null,
+            name: childName,
+            nameKey: childKey,
+            parentId: rootCategory.id,
+            isSystem: true,
+          },
+        })
+      }
     }
   }
 
@@ -229,15 +246,19 @@ async function seedFinanceReferenceData() {
     "invoice-paid",
   ]
   for (const slug of tagSlugs) {
-    await prisma.financeTag.upsert({
-      where: { slug },
-      create: { slug, isSystem: true },
-      update: { isSystem: true },
+    const existing = await prisma.financeTag.findFirst({
+      where: { companyId: null, slug },
+      select: { id: true },
     })
+    if (!existing) {
+      await prisma.financeTag.create({
+        data: { companyId: null, slug, isSystem: true },
+      })
+    }
   }
 }
 
-async function seedSampleContent(adminId: string | null) {
+async function seedSampleContent(adminId: string, companyId: string) {
   const tagDefs = [
     { name: "Next.js", slug: "nextjs" },
     { name: "SEO", slug: "seo" },
@@ -246,23 +267,32 @@ async function seedSampleContent(adminId: string | null) {
     { name: "Unused", slug: "unused" },
   ]
 
-  for (const tag of tagDefs) {
-    await prisma.tag.upsert({
-      where: { slug: tag.slug },
-      create: tag,
-      update: { name: tag.name },
+  for (const def of tagDefs) {
+    const existing = await prisma.tag.findFirst({
+      where: { companyId, slug: def.slug },
+      select: { id: true },
     })
+    if (!existing) {
+      await prisma.tag.create({ data: { companyId, ...def } })
+    }
   }
 
-  const tag = await prisma.tag.findUniqueOrThrow({ where: { slug: "nextjs" } })
-  const seo = await prisma.tag.findUniqueOrThrow({ where: { slug: "seo" } })
+  const tag = await prisma.tag.findFirstOrThrow({
+    where: { companyId, slug: "nextjs" },
+  })
+  const seo = await prisma.tag.findFirstOrThrow({
+    where: { companyId, slug: "seo" },
+  })
   const sampleSlug = "welcome-to-freeflow"
-  const existing = await prisma.post.findUnique({ where: { slug: sampleSlug } })
+  const existing = await prisma.post.findFirst({
+    where: { companyId, slug: sampleSlug },
+  })
   if (existing) return
 
   const now = new Date()
   await prisma.post.create({
     data: {
+      companyId,
       title: "Welcome to Freeflow",
       slug: sampleSlug,
       content:
@@ -281,10 +311,15 @@ async function seedSampleContent(adminId: string | null) {
 }
 
 async function main() {
-  const admin = await seedAdmin()
+  const { admin, company, membership } = await seedAdmin()
   await seedFinanceReferenceData()
-  await ensureFinanceSetup(admin.id)
-  await seedSampleContent(admin.id)
+  const scope: FinanceScope = {
+    companyId: company.id,
+    membershipId: membership.id,
+    userId: admin.id,
+  }
+  await ensureFinanceSetup(scope)
+  await seedSampleContent(admin.id, company.id)
 }
 
 main()

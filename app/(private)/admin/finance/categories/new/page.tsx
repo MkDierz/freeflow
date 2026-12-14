@@ -4,8 +4,8 @@ import { requireFeature } from "@/lib/auth-session"
 import { getRootCategoryOptions } from "@/lib/finance/queries"
 
 export default async function NewMasterCategoryPage() {
-  await requireFeature("finance-admin")
-  const roots = await getRootCategoryOptions()
+  const session = await requireFeature("finance-admin")
+  const roots = await getRootCategoryOptions(session.companyId)
 
   return (
     <>

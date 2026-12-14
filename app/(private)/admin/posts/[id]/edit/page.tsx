@@ -62,7 +62,11 @@ export default async function EditPostPage({
           <Button
             render={
               <Link
-                href={`/post/${post.slug}`}
+                href={
+                  post.company.slug === "freeflow"
+                    ? `/post/${post.slug}`
+                    : `/company/${post.company.slug}/${post.slug}`
+                }
                 target="_blank"
                 rel="noreferrer"
               />

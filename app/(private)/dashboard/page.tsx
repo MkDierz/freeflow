@@ -11,11 +11,11 @@ export default async function Page({
 }: {
   searchParams: Promise<RawSearchParams>
 }) {
-  await requireFeature("dashboard")
+  const session = await requireFeature("dashboard")
   const query = await searchParams
   const adminRequired = query["admin-required"] === "1"
   const range = parseAnalyticsRange(query.range)
-  const dailyViews = await getSiteDailyViews(range)
+  const dailyViews = await getSiteDailyViews(range, session.companyId)
 
   return (
     <>
@@ -27,11 +27,9 @@ export default async function Page({
               <Alert variant="destructive">
                 <AlertTitle>Admin access required</AlertTitle>
                 <AlertDescription>
-                  Your account is signed in, but it does not have access. Add a{" "}
-                  <code>UserRole</code> for <code>admin</code> or{" "}
-                  <code>writter</code>, plus the required{" "}
-                  <code>RoleFeature</code>. Posts routes are under{" "}
-                  <code>/admin/posts</code> and <code>/admin/tags</code>.
+                  Your account is signed in, but your company role does not have
+                  access to this page. Ask a company admin to check your
+                  membership role under <code>/admin/users</code>.
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -42,7 +40,7 @@ export default async function Page({
                 basePath="/dashboard"
               />
             </div>
-            <SectionCards />
+            <SectionCards companyId={session.companyId} />
           </div>
         </div>
       </div>

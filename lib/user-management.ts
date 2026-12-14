@@ -18,6 +18,7 @@ export type UserManagementQuery = {
 
 export type UserManagementRow = {
   id: string
+  membershipId: string
   name: string
   email: string
   image: string | null
@@ -57,80 +58,112 @@ function result<TRow>(
   }
 }
 
+/**
+ * Company members: one row per membership in the company, each with its
+ * single role. `disabled` in the row means the membership (or the global
+ * user) is disabled in this company.
+ */
 export async function getUsers(
-  query: UserManagementQuery
+  query: UserManagementQuery,
+  companyId: string
 ): Promise<PagedResult<UserManagementRow>> {
-  const where: Prisma.UserWhereInput = {}
+  const conditions: Prisma.CompanyMembershipWhereInput[] = []
   if (query.query.trim()) {
-    where.OR = [
-      { name: { contains: query.query.trim(), mode: "insensitive" } },
-      { email: { contains: query.query.trim(), mode: "insensitive" } },
-    ]
+    conditions.push({
+      user: {
+        OR: [
+          { name: { contains: query.query.trim(), mode: "insensitive" } },
+          { email: { contains: query.query.trim(), mode: "insensitive" } },
+        ],
+      },
+    })
   }
-  if (query.status === "active") where.disabled = false
-  if (query.status === "disabled") where.disabled = true
-  if (query.role !== "all")
-    where.roles = { some: { role: { key: query.role } } }
+  if (query.status === "active") {
+    conditions.push({ disabled: false, user: { disabled: false } })
+  }
+  if (query.status === "disabled") {
+    conditions.push({
+      OR: [{ disabled: true }, { user: { disabled: true } }],
+    })
+  }
+  if (query.role !== "all") {
+    conditions.push({ role: { key: query.role } })
+  }
+
+  const where: Prisma.CompanyMembershipWhereInput = {
+    companyId,
+    ...(conditions.length ? { AND: conditions } : {}),
+  }
 
   const dir = query.dir
-  let orderBy: Prisma.UserOrderByWithRelationInput[] = [{ id: "asc" }]
-  if (query.sort === "name") orderBy = [{ name: dir }, { id: "asc" }]
-  if (query.sort === "email") orderBy = [{ email: dir }, { id: "asc" }]
-  if (query.sort === "createdAt") orderBy = [{ createdAt: dir }, { id: "asc" }]
-  if (query.sort === "updatedAt") orderBy = [{ updatedAt: dir }, { id: "asc" }]
+  let orderBy: Prisma.CompanyMembershipOrderByWithRelationInput[] = [
+    { id: "asc" },
+  ]
+  if (query.sort === "name") orderBy = [{ user: { name: dir } }, { id: "asc" }]
+  if (query.sort === "email")
+    orderBy = [{ user: { email: dir } }, { id: "asc" }]
+  if (query.sort === "createdAt")
+    orderBy = [{ user: { createdAt: dir } }, { id: "asc" }]
+  if (query.sort === "updatedAt")
+    orderBy = [{ user: { updatedAt: dir } }, { id: "asc" }]
   if (query.sort === "status") orderBy = [{ disabled: dir }, { id: "asc" }]
 
-  const total = await prisma.user.count({ where })
+  const total = await prisma.companyMembership.count({ where })
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize))
   const page = Math.min(Math.max(query.page, 1), pageCount)
   const skip = (page - 1) * query.pageSize
 
-  const users = await prisma.user.findMany({
+  const memberships = await prisma.companyMembership.findMany({
     where,
     orderBy,
     skip,
     take: query.pageSize,
     include: {
-      roles: {
-        include: { role: true },
-        orderBy: { role: { name: "asc" } },
-      },
+      user: true,
+      role: true,
     },
   })
 
-  const rows = users.map((user) => ({
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    image: user.image,
-    disabled: user.disabled,
-    emailVerified: user.emailVerified,
-    createdAt: user.createdAt.toISOString(),
-    updatedAt: user.updatedAt.toISOString(),
-    roles: user.roles.map((item) => ({
-      id: item.role.id,
-      key: item.role.key,
-      name: item.role.name,
-      disabled: item.role.disabled,
-    })),
+  const rows = memberships.map((membership) => ({
+    id: membership.user.id,
+    membershipId: membership.id,
+    name: membership.user.name,
+    email: membership.user.email,
+    image: membership.user.image,
+    disabled: membership.disabled || membership.user.disabled,
+    emailVerified: membership.user.emailVerified,
+    createdAt: membership.user.createdAt.toISOString(),
+    updatedAt: membership.user.updatedAt.toISOString(),
+    roles: [
+      {
+        id: membership.role.id,
+        key: membership.role.key,
+        name: membership.role.name,
+        disabled: membership.role.disabled,
+      },
+    ],
   }))
 
   return result(rows, total, page, query.pageSize)
 }
 
-export async function getRoleOptions() {
+export async function getRoleOptions(companyId: string) {
   return prisma.role.findMany({
+    where: { companyId },
     orderBy: { name: "asc" },
     select: { id: true, key: true, name: true, disabled: true },
   })
 }
 
-export async function countActiveAdmins(excludingUserId?: string) {
-  const adminRole = await prisma.role.findUnique({ where: { key: "admin" } })
-  if (!adminRole || adminRole.disabled) return 0
-  return prisma.userRole.count({
+export async function countActiveAdmins(
+  companyId: string,
+  excludingUserId?: string
+) {
+  return prisma.companyMembership.count({
     where: {
-      roleId: adminRole.id,
+      companyId,
+      disabled: false,
+      role: { key: "admin", disabled: false },
       user: {
         disabled: false,
         ...(excludingUserId ? { id: { not: excludingUserId } } : {}),

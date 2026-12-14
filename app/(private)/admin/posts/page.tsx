@@ -1,6 +1,6 @@
 import { BlogPostsTable } from "@/components/blog-posts-table"
 import { SiteHeader } from "@/components/site-header"
-import { isAdmin, requireWriterFeature } from "@/lib/auth-session"
+import { requireWriterFeature } from "@/lib/auth-session"
 import {
   getBlogAuthorOptions,
   getBlogPosts,
@@ -18,16 +18,13 @@ export default async function AdminPostsPage({
   const rawSearchParams = await searchParams
   const query = parseBlogPostsQuery(rawSearchParams)
   const currentParams = toURLSearchParams(rawSearchParams)
-  const viewerIsAdmin = await isAdmin(session.user.id)
+  const viewerIsAdmin = session.tenant.isCompanyAdmin
   const [result, tagOptions, authorOptions] = await Promise.all([
-    getBlogPosts(
-      query,
-      viewerIsAdmin
-        ? { kind: "all" }
-        : { kind: "own", authorId: session.user.id }
-    ),
-    getBlogTagOptions(),
-    viewerIsAdmin ? getBlogAuthorOptions() : Promise.resolve([]),
+    getBlogPosts(query, session.companyId),
+    getBlogTagOptions(session.companyId),
+    viewerIsAdmin
+      ? getBlogAuthorOptions(session.companyId)
+      : Promise.resolve([]),
   ])
 
   return (

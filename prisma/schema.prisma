@@ -9,39 +9,94 @@ datasource db {
 }
 
 model User {
-  id            String     @id
-  name          String
-  publicName    String?
-  email         String
-  emailVerified Boolean    @default(false)
-  image         String?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  disabled      Boolean    @default(false)
-  sessions      Session[]
-  accounts      Account[]
-  roles         UserRole[]
-  posts         Post[]     @relation("PostAuthor")
+  id              String     @id
+  name            String
+  publicName      String?
+  email           String
+  emailVerified   Boolean    @default(false)
+  image           String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  disabled        Boolean    @default(false)
+  // Platform operator (super admin): manages companies + platform reference
+  // data, but is NOT automatically a member of any company.
+  isPlatformAdmin Boolean    @default(false)
+  sessions        Session[]
+  accounts        Account[]
+  memberships     CompanyMembership[]
+  posts           Post[]     @relation("PostAuthor")
 
-  financeWallets        FinanceWallet[]
-  financeUserCategories UserFinanceCategory[]
-  financeUserTags       UserFinanceTag[]
-  financeTransactions   FinanceTransaction[]
+  createdFinanceWallets    FinanceWallet[]    @relation("FinanceWalletCreator")
+  createdFinanceTransactions FinanceTransaction[] @relation("FinanceTransactionCreator")
 
   @@unique([email])
   @@map("user")
 }
 
+enum BlogVisibility {
+  PUBLIC
+  PRIVATE
+  DISABLED
+}
+
+model Company {
+  id              String         @id @default(cuid())
+  name            String
+  slug            String         @unique
+  blogVisibility  BlogVisibility @default(PUBLIC)
+  blogDisplayName String?
+  blogDescription String?
+  logoUrl         String?
+  disabled        Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  memberships     CompanyMembership[]
+  roles           Role[]
+  posts           Post[]
+  tags            Tag[]
+  wallets         FinanceWallet[]
+  transactions    FinanceTransaction[]
+  financeCategories FinanceCategory[]
+  financeTags     FinanceTag[]
+
+  @@map("company")
+}
+
+model CompanyMembership {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  roleId    String
+  role      Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  disabled  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  financeCategories MembershipFinanceCategory[]
+  financeTags       MembershipFinanceTag[]
+
+  @@unique([userId, companyId])
+  @@index([companyId])
+  @@index([roleId])
+  @@map("company_membership")
+}
+
 model Role {
   id          String        @id @default(cuid())
-  key         String        @unique
+  companyId   String
+  company     Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  key         String
   name        String
   description String?
   disabled    Boolean       @default(false)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @default(now())
-  users       UserRole[]
+  memberships CompanyMembership[]
   features    RoleFeature[]
+
+  @@unique([companyId, key])
 }
 
 model Feature {
@@ -52,17 +107,6 @@ model Feature {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @default(now())
   roles       RoleFeature[]
-}
-
-model UserRole {
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roleId String
-  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
-
-  @@id([userId, roleId])
-  @@index([roleId])
-  @@map("user_role")
 }
 
 model RoleFeature {
@@ -126,8 +170,10 @@ model Verification {
 
 model Post {
   id             String             @id @default(cuid())
+  companyId      String
+  company        Company            @relation(fields: [companyId], references: [id], onDelete: Restrict)
   title          String
-  slug           String             @unique
+  slug           String
   content        String
   excerpt        String
   published      Boolean            @default(false)
@@ -147,6 +193,8 @@ model Post {
   dailyStats     PostDailyStat[]
   visitorDailies PostVisitorDaily[]
 
+  @@unique([companyId, slug])
+  @@index([companyId, published])
   @@index([published])
   @@index([noIndex])
   @@index([publishedAt])
@@ -156,12 +204,17 @@ model Post {
 
 model Tag {
   id          String    @id @default(cuid())
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
   name        String
-  slug        String    @unique
+  slug        String
   description String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @default(now())
   posts       PostTag[]
+
+  @@unique([companyId, slug])
+  @@index([companyId])
 }
 
 model PostTag {
@@ -212,9 +265,12 @@ model PostVisitorDaily {
 // Wallet.balance is a cached value updated atomically inside the same
 // transaction as every transaction mutation:
 //   balance = initialBalance + sum(signed transaction amounts)
-// Invariants enforced in the DB (partial unique indexes appended to the
-// migration SQL, since Prisma cannot express them):
-//   - at most one FinanceWallet with isMain = true per user
+// Company tenancy: wallets/transactions belong to a Company (createdById is
+// audit-only); finance categories/tags are company dictionaries with
+// platform system templates (companyId = null, isSystem = true) cloned by
+// membership links at setup. Invariants enforced in the DB (partial unique
+// indexes appended to the migration SQL, since Prisma cannot express them):
+//   - at most one FinanceWallet with isMain = true per company
 //   - at most one FinanceCurrency with isDefault = true
 // ---------------------------------------------------------------------------
 
@@ -247,8 +303,10 @@ model FinanceCurrency {
 
 model FinanceWallet {
   id             String               @id @default(cuid())
-  userId         String
-  user           User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId      String
+  company        Company              @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  createdById    String?
+  createdBy      User?                @relation("FinanceWalletCreator", fields: [createdById], references: [id], onDelete: SetNull)
   currencyId     String
   currency       FinanceCurrency      @relation(fields: [currencyId], references: [id], onDelete: Restrict)
   name           String
@@ -260,19 +318,22 @@ model FinanceWallet {
   updatedAt      DateTime             @updatedAt
   transactions   FinanceTransaction[]
 
-  @@index([userId, isMain])
-  @@index([userId, archivedAt])
+  @@index([companyId, isMain])
+  @@index([companyId, archivedAt])
   @@index([currencyId])
 }
 
 model FinanceCategory {
   id        String            @id @default(cuid())
+  // Null = platform system template; otherwise the owning company.
+  companyId String?
+  company   Company?          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   // Canonical normalized name: trimmed, whitespace-collapsed, lowercase.
   name      String
-  // `"${parentId ?? "__root__"}|${name}"` — unique so roots and subcategories
-  // enforce `(name, parentId)` uniqueness uniformly (Postgres NULLs would
-  // otherwise let duplicate roots through) and find-or-create can upsert.
-  nameKey   String            @unique
+  // `"${parentId ?? "__root__"}|${name}"` — unique per company so roots and
+  // subcategories enforce `(name, parentId)` uniqueness uniformly (Postgres
+  // NULLs would otherwise let duplicate roots through).
+  nameKey   String
   parentId  String?
   parent    FinanceCategory?  @relation("FinanceCategoryParent", fields: [parentId], references: [id], onDelete: Restrict)
   children  FinanceCategory[] @relation("FinanceCategoryParent")
@@ -280,53 +341,62 @@ model FinanceCategory {
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
-  userCategories UserFinanceCategory[]
+  membershipCategories MembershipFinanceCategory[]
   transactions   FinanceTransaction[]
 
+  @@unique([companyId, nameKey])
   @@index([parentId])
+  @@index([companyId])
 }
 
-model UserFinanceCategory {
-  id         String          @id @default(cuid())
-  userId     String
-  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  categoryId String
-  category   FinanceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  isHidden   Boolean         @default(false)
-  createdAt  DateTime        @default(now())
+model MembershipFinanceCategory {
+  id           String            @id @default(cuid())
+  membershipId String
+  membership   CompanyMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  categoryId   String
+  category     FinanceCategory   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  isHidden     Boolean           @default(false)
+  createdAt    DateTime          @default(now())
 
-  @@unique([userId, categoryId])
+  @@unique([membershipId, categoryId])
   @@index([categoryId])
 }
 
 model FinanceTag {
   id        String   @id @default(cuid())
+  // Null = platform system template; otherwise the owning company.
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
   // Canonical slug: lowercase, non-alphanumerics collapsed to single hyphens.
-  slug      String   @unique
+  slug      String
   isSystem  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  userTags     UserFinanceTag[]
-  transactions FinanceTransactionTag[]
+  membershipTags MembershipFinanceTag[]
+  transactions   FinanceTransactionTag[]
+
+  @@unique([companyId, slug])
 }
 
-model UserFinanceTag {
-  id        String     @id @default(cuid())
-  userId    String
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tagId     String
-  tag       FinanceTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
-  createdAt DateTime   @default(now())
+model MembershipFinanceTag {
+  id           String            @id @default(cuid())
+  membershipId String
+  membership   CompanyMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  tagId        String
+  tag          FinanceTag        @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt    DateTime          @default(now())
 
-  @@unique([userId, tagId])
+  @@unique([membershipId, tagId])
   @@index([tagId])
 }
 
 model FinanceTransaction {
   id              String                  @id @default(cuid())
-  userId          String
-  user            User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId       String
+  company         Company                 @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  createdById     String?
+  createdBy       User?                   @relation("FinanceTransactionCreator", fields: [createdById], references: [id], onDelete: SetNull)
   walletId        String
   wallet          FinanceWallet           @relation(fields: [walletId], references: [id], onDelete: Restrict)
   categoryId      String
@@ -342,11 +412,11 @@ model FinanceTransaction {
   updatedAt       DateTime                @updatedAt
   tags            FinanceTransactionTag[]
 
-  @@index([userId, occurredAt])
+  @@index([companyId, occurredAt])
   @@index([walletId, occurredAt])
   @@index([categoryId])
   @@index([transferGroupId])
-  @@index([userId, type])
+  @@index([companyId, type])
 }
 
 model FinanceTransactionTag {

@@ -1,22 +1,21 @@
 import { SiteHeader } from "@/components/site-header"
 import { WalletForm } from "@/components/finance/wallet-form"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { requireSession } from "@/lib/auth-session"
-import {
-  getActiveCurrencies,
-  getFinanceWallets,
-} from "@/lib/finance/queries"
+import { requireFinanceFeature } from "@/lib/auth-session"
+import { getActiveCurrencies, getFinanceWallets } from "@/lib/finance/queries"
 import { setupFinanceForPage } from "@/lib/finance/setup"
 
 export default async function NewWalletPage() {
-  const session = await requireSession()
-  const setupError = await setupFinanceForPage(session.user.id)
+  const session = await requireFinanceFeature()
+  const scope = {
+    companyId: session.companyId,
+    membershipId: session.membershipId,
+    userId: session.user.id,
+  }
+  const setupError = await setupFinanceForPage(scope)
   const [currencies, wallets] = setupError
     ? [[], []]
-    : await Promise.all([
-        getActiveCurrencies(),
-        getFinanceWallets(session.user.id),
-      ])
+    : await Promise.all([getActiveCurrencies(), getFinanceWallets(scope)])
 
   return (
     <>

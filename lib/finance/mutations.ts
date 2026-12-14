@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache"
 
-import { requireSession } from "@/lib/auth-session"
+import { requireFinanceFeature, type AuthedTenant } from "@/lib/auth-session"
 import { prisma } from "@/lib/db"
 import {
   FinanceError,
@@ -10,11 +10,12 @@ import {
   createTransferTransaction,
   deleteFinanceTransaction,
   ensureFinanceSetup,
-  resolveCategoryForUser,
+  resolveCategoryForCompany,
   setFinanceWalletArchived,
   setMainFinanceWallet,
   updateFinanceTransaction,
   updateFinanceWallet,
+  type FinanceScope,
 } from "@/lib/finance/ledger"
 import { parseMoney } from "@/lib/finance/money"
 import { RESERVED_SYSTEM_CATEGORY_NAMES } from "@/lib/finance/normalize"
@@ -71,8 +72,16 @@ function revalidateFinancePaths() {
   revalidatePath("/finance/categories")
 }
 
-async function setupForUser(userId: string) {
-  await ensureFinanceSetup(userId)
+function scopeOf(session: AuthedTenant): FinanceScope {
+  return {
+    companyId: session.companyId,
+    membershipId: session.membershipId,
+    userId: session.user.id,
+  }
+}
+
+async function setupForScope(scope: FinanceScope) {
+  await ensureFinanceSetup(scope)
 }
 
 // ---------------------------------------------------------------------------
@@ -82,7 +91,8 @@ async function setupForUser(userId: string) {
 export async function createWallet(
   input: unknown
 ): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
+  const scope = scopeOf(session)
   let parsed
   try {
     parsed = walletCreateSchema.parse(input)
@@ -90,9 +100,9 @@ export async function createWallet(
     return validationError(error)
   }
   try {
-    await setupForUser(session.user.id)
+    await setupForScope(scope)
     const wallet = await prisma.$transaction((tx) =>
-      createFinanceWallet(tx, session.user.id, {
+      createFinanceWallet(tx, scope, {
         name: parsed.name,
         currencyId: parsed.currencyId,
         initialBalance: parseMoney(parsed.initialBalance),
@@ -110,7 +120,8 @@ export async function updateWallet(
   id: string,
   input: unknown
 ): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
+  const scope = scopeOf(session)
   if (!id || typeof id !== "string") return safeError("Missing wallet id.")
   let parsed
   try {
@@ -120,7 +131,7 @@ export async function updateWallet(
   }
   try {
     await prisma.$transaction((tx) =>
-      updateFinanceWallet(tx, session.user.id, id, {
+      updateFinanceWallet(tx, scope, id, {
         name: parsed.name,
         initialBalance:
           parsed.initialBalance !== undefined
@@ -139,11 +150,12 @@ export async function setWalletArchived(
   id: string,
   archived: boolean
 ): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
+  const scope = scopeOf(session)
   if (!id || typeof id !== "string") return safeError("Missing wallet id.")
   try {
     await prisma.$transaction((tx) =>
-      setFinanceWalletArchived(tx, session.user.id, id, archived)
+      setFinanceWalletArchived(tx, scope, id, archived)
     )
     revalidateFinancePaths()
     return { ok: true, id }
@@ -153,12 +165,11 @@ export async function setWalletArchived(
 }
 
 export async function setMainWallet(id: string): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
+  const scope = scopeOf(session)
   if (!id || typeof id !== "string") return safeError("Missing wallet id.")
   try {
-    await prisma.$transaction((tx) =>
-      setMainFinanceWallet(tx, session.user.id, id)
-    )
+    await prisma.$transaction((tx) => setMainFinanceWallet(tx, scope, id))
     revalidateFinancePaths()
     return { ok: true, id }
   } catch (error) {
@@ -170,7 +181,8 @@ export async function adjustBalance(
   walletId: string,
   input: unknown
 ): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
+  const scope = scopeOf(session)
   if (!walletId || typeof walletId !== "string")
     return safeError("Missing wallet id.")
   let parsed
@@ -180,11 +192,11 @@ export async function adjustBalance(
     return validationError(error)
   }
   try {
-    await setupForUser(session.user.id)
+    await setupForScope(scope)
     const occurredAt = parseDateTimeLocal(parsed.occurredAt)
     if (!occurredAt) return safeError("Enter a valid date and time.")
     const result = await prisma.$transaction((tx) =>
-      adjustWalletBalance(tx, session.user.id, {
+      adjustWalletBalance(tx, scope, {
         walletId,
         targetActualBalance: parseMoney(parsed.targetActualBalance),
         occurredAt,
@@ -206,7 +218,8 @@ export async function adjustBalance(
 export async function createTransaction(
   input: unknown
 ): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
+  const scope = scopeOf(session)
   let parsed
   try {
     parsed = transactionFormSchema.parse(input)
@@ -214,7 +227,7 @@ export async function createTransaction(
     return validationError(error)
   }
   try {
-    await setupForUser(session.user.id)
+    await setupForScope(scope)
     const occurredAt = parseDateTimeLocal(parsed.occurredAt)
     if (!occurredAt) return safeError("Enter a valid date and time.")
     const category = {
@@ -225,7 +238,7 @@ export async function createTransaction(
 
     const transaction = await prisma.$transaction(async (tx) => {
       if (parsed.mode === "transfer") {
-        const result = await createTransferTransaction(tx, session.user.id, {
+        const result = await createTransferTransaction(tx, scope, {
           sourceWalletId: parsed.sourceWalletId!,
           destinationWalletId: parsed.destinationWalletId!,
           sourceAmount: parseMoney(parsed.sourceAmount!),
@@ -239,7 +252,7 @@ export async function createTransaction(
         })
         return result.id
       }
-      const created = await createSingleTransaction(tx, session.user.id, {
+      const created = await createSingleTransaction(tx, scope, {
         walletId: parsed.walletId!,
         type: parsed.type!,
         amount: parseMoney(parsed.amount!),
@@ -261,7 +274,8 @@ export async function updateTransaction(
   id: string,
   input: unknown
 ): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
+  const scope = scopeOf(session)
   if (!id || typeof id !== "string") return safeError("Missing transaction id.")
   let parsed
   try {
@@ -280,7 +294,7 @@ export async function updateTransaction(
 
     await prisma.$transaction(async (tx) => {
       if (parsed.mode === "transfer") {
-        await updateFinanceTransaction(tx, session.user.id, id, {
+        await updateFinanceTransaction(tx, scope, id, {
           sourceAmount: parseMoney(parsed.sourceAmount!),
           destinationAmount: parsed.destinationAmount
             ? parseMoney(parsed.destinationAmount)
@@ -291,7 +305,7 @@ export async function updateTransaction(
           tagNames: parsed.tags,
         })
       } else {
-        await updateFinanceTransaction(tx, session.user.id, id, {
+        await updateFinanceTransaction(tx, scope, id, {
           walletId: parsed.walletId!,
           type: parsed.type!,
           amount: parseMoney(parsed.amount!),
@@ -312,12 +326,11 @@ export async function updateTransaction(
 export async function deleteTransaction(
   id: string
 ): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
+  const scope = scopeOf(session)
   if (!id || typeof id !== "string") return safeError("Missing transaction id.")
   try {
-    await prisma.$transaction((tx) =>
-      deleteFinanceTransaction(tx, session.user.id, id)
-    )
+    await prisma.$transaction((tx) => deleteFinanceTransaction(tx, scope, id))
     revalidateFinancePaths()
     return { ok: true, id }
   } catch (error) {
@@ -326,13 +339,14 @@ export async function deleteTransaction(
 }
 
 // ---------------------------------------------------------------------------
-// Personal categories
+// Company categories
 // ---------------------------------------------------------------------------
 
 export async function createUserCategory(
   input: unknown
 ): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
+  const scope = scopeOf(session)
   let parsed
   try {
     parsed = categoryCreateSchema.parse(input)
@@ -340,9 +354,9 @@ export async function createUserCategory(
     return validationError(error)
   }
   try {
-    await setupForUser(session.user.id)
+    await setupForScope(scope)
     const categoryId = await prisma.$transaction((tx) =>
-      resolveCategoryForUser(tx, session.user.id, {
+      resolveCategoryForCompany(tx, scope, {
         newCategoryName: parsed.name,
         newCategoryParentId: parsed.parentId || null,
       })
@@ -358,12 +372,12 @@ export async function setCategoryHidden(
   categoryId: string,
   hidden: boolean
 ): Promise<FinanceActionResult> {
-  const session = await requireSession()
+  const session = await requireFinanceFeature()
   if (!categoryId || typeof categoryId !== "string")
     return safeError("Missing category id.")
   try {
-    const link = await prisma.userFinanceCategory.findFirst({
-      where: { userId: session.user.id, categoryId },
+    const link = await prisma.membershipFinanceCategory.findFirst({
+      where: { membershipId: session.membershipId, categoryId },
       include: { category: true },
     })
     if (!link) return safeError("Category not found.")
@@ -377,7 +391,7 @@ export async function setCategoryHidden(
         "This system category is required for transfers and adjustments and cannot be hidden."
       )
     }
-    await prisma.userFinanceCategory.update({
+    await prisma.membershipFinanceCategory.update({
       where: { id: link.id },
       data: { isHidden: hidden },
     })

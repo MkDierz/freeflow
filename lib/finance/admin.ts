@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache"
 
 import { Prisma } from "@prisma/client"
 
-import { requireFeature } from "@/lib/auth-session"
+import { requireFeature, requirePlatformAdmin } from "@/lib/auth-session"
 import { prisma } from "@/lib/db"
 import { FinanceError } from "@/lib/finance/ledger"
 import type { FinanceActionResult } from "@/lib/finance/mutations"
@@ -79,7 +79,7 @@ function revalidateAdminPaths() {
 export async function createCurrency(
   input: unknown
 ): Promise<FinanceActionResult> {
-  await requireFeature("finance-admin")
+  await requirePlatformAdmin()
   let parsed
   try {
     parsed = currencySchema.parse(input)
@@ -110,7 +110,7 @@ export async function updateCurrency(
   id: string,
   input: unknown
 ): Promise<FinanceActionResult> {
-  await requireFeature("finance-admin")
+  await requirePlatformAdmin()
   if (!id || typeof id !== "string") return safeError("Missing currency id.")
   let parsed
   try {
@@ -159,7 +159,7 @@ export async function updateCurrency(
 }
 
 export async function deleteCurrency(id: string): Promise<FinanceActionResult> {
-  await requireFeature("finance-admin")
+  await requirePlatformAdmin()
   if (!id || typeof id !== "string") return safeError("Missing currency id.")
   try {
     const current = await prisma.financeCurrency.findUnique({
@@ -189,14 +189,15 @@ export async function deleteCurrency(id: string): Promise<FinanceActionResult> {
 
 async function assertValidParent(
   parentId: string | null,
-  categoryId: string | null
+  categoryId: string | null,
+  companyId: string
 ) {
   if (!parentId) return
   if (categoryId && parentId === categoryId) {
     throw new FinanceError("A category cannot be its own parent.", "parentId")
   }
-  const parent = await prisma.financeCategory.findUnique({
-    where: { id: parentId },
+  const parent = await prisma.financeCategory.findFirst({
+    where: { id: parentId, companyId },
   })
   if (!parent) throw new FinanceError("Parent category not found.", "parentId")
   if (parent.parentId !== null) {
@@ -210,7 +211,7 @@ async function assertValidParent(
 export async function createMasterCategory(
   input: unknown
 ): Promise<FinanceActionResult> {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   let parsed
   try {
     parsed = masterCategorySchema.parse(input)
@@ -221,16 +222,21 @@ export async function createMasterCategory(
     const normalized = normalizeCategoryName(parsed.name)
     if (!normalized) return safeError("Category name is required.")
     const parentId = parsed.parentId || null
-    await assertValidParent(parentId, null)
+    await assertValidParent(parentId, null, session.companyId)
     const nameKey = categoryNameKey(parentId, normalized)
-    const existing = await prisma.financeCategory.findUnique({
-      where: { nameKey },
+    const existing = await prisma.financeCategory.findFirst({
+      where: { companyId: session.companyId, nameKey },
     })
     if (existing) {
       return safeError("A category with this name already exists here.")
     }
     const category = await prisma.financeCategory.create({
-      data: { name: normalized, nameKey, parentId },
+      data: {
+        companyId: session.companyId,
+        name: normalized,
+        nameKey,
+        parentId,
+      },
     })
     revalidateAdminPaths()
     return { ok: true, id: category.id }
@@ -243,7 +249,7 @@ export async function updateMasterCategory(
   id: string,
   input: unknown
 ): Promise<FinanceActionResult> {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   if (!id || typeof id !== "string") return safeError("Missing category id.")
   let parsed
   try {
@@ -252,8 +258,8 @@ export async function updateMasterCategory(
     return validationError(error)
   }
   try {
-    const current = await prisma.financeCategory.findUnique({
-      where: { id },
+    const current = await prisma.financeCategory.findFirst({
+      where: { id, companyId: session.companyId },
       include: { _count: { select: { children: true } } },
     })
     if (!current) return safeError("Category not found.")
@@ -275,11 +281,11 @@ export async function updateMasterCategory(
         "This category has subcategories. Move or delete them before turning it into a subcategory."
       )
     }
-    await assertValidParent(parentId, id)
+    await assertValidParent(parentId, id, session.companyId)
 
     const nameKey = categoryNameKey(parentId, normalized)
-    const conflict = await prisma.financeCategory.findUnique({
-      where: { nameKey },
+    const conflict = await prisma.financeCategory.findFirst({
+      where: { companyId: session.companyId, nameKey },
     })
     if (conflict && conflict.id !== id) {
       return safeError("A category with this name already exists here.")
@@ -299,11 +305,11 @@ export async function updateMasterCategory(
 export async function deleteMasterCategory(
   id: string
 ): Promise<FinanceActionResult> {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   if (!id || typeof id !== "string") return safeError("Missing category id.")
   try {
-    const current = await prisma.financeCategory.findUnique({
-      where: { id },
+    const current = await prisma.financeCategory.findFirst({
+      where: { id, companyId: session.companyId },
       include: {
         _count: {
           select: { children: true, transactions: true },
@@ -339,7 +345,7 @@ export async function deleteMasterCategory(
 export async function createMasterFinanceTag(
   input: unknown
 ): Promise<FinanceActionResult> {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   let parsed
   try {
     parsed = masterFinanceTagSchema.parse(input)
@@ -355,9 +361,13 @@ export async function createMasterFinanceTag(
         fieldErrors: { slug: ["Enter a valid tag."] },
       }
     }
-    const existing = await prisma.financeTag.findUnique({ where: { slug } })
+    const existing = await prisma.financeTag.findFirst({
+      where: { companyId: session.companyId, slug },
+    })
     if (existing) return safeError("A tag with this slug already exists.")
-    const tag = await prisma.financeTag.create({ data: { slug } })
+    const tag = await prisma.financeTag.create({
+      data: { companyId: session.companyId, slug },
+    })
     revalidateAdminPaths()
     return { ok: true, id: tag.id }
   } catch (error) {
@@ -369,7 +379,7 @@ export async function updateMasterFinanceTag(
   id: string,
   input: unknown
 ): Promise<FinanceActionResult> {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   if (!id || typeof id !== "string") return safeError("Missing tag id.")
   let parsed
   try {
@@ -386,7 +396,14 @@ export async function updateMasterFinanceTag(
         fieldErrors: { slug: ["Enter a valid tag."] },
       }
     }
-    const conflict = await prisma.financeTag.findUnique({ where: { slug } })
+    const current = await prisma.financeTag.findFirst({
+      where: { id, companyId: session.companyId },
+      select: { id: true },
+    })
+    if (!current) return safeError("Tag not found.")
+    const conflict = await prisma.financeTag.findFirst({
+      where: { companyId: session.companyId, slug },
+    })
     if (conflict && conflict.id !== id) {
       return safeError("A tag with this slug already exists.")
     }
@@ -401,11 +418,11 @@ export async function updateMasterFinanceTag(
 export async function deleteMasterFinanceTag(
   id: string
 ): Promise<FinanceActionResult> {
-  await requireFeature("finance-admin")
+  const session = await requireFeature("finance-admin")
   if (!id || typeof id !== "string") return safeError("Missing tag id.")
   try {
-    const current = await prisma.financeTag.findUnique({
-      where: { id },
+    const current = await prisma.financeTag.findFirst({
+      where: { id, companyId: session.companyId },
       include: { _count: { select: { transactions: true } } },
     })
     if (!current) return safeError("Tag not found.")

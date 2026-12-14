@@ -6,7 +6,8 @@ import { TransactionSummary } from "@/components/finance/transaction-summary"
 import { WalletCard } from "@/components/finance/wallet-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { requireSession } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth-session"
+import type { FinanceScope } from "@/lib/finance/ledger"
 import {
   getFinanceMonthlySummary,
   getFinanceWallets,
@@ -14,8 +15,13 @@ import {
 import { setupFinanceForPage } from "@/lib/finance/setup"
 
 export default async function FinanceOverviewPage() {
-  const session = await requireSession()
-  const setupError = await setupFinanceForPage(session.user.id)
+  const session = await requireFinanceFeature()
+  const scope = {
+    companyId: session.companyId,
+    membershipId: session.membershipId,
+    userId: session.user.id,
+  }
+  const setupError = await setupFinanceForPage(scope)
 
   return (
     <>
@@ -44,7 +50,7 @@ export default async function FinanceOverviewPage() {
               <AlertDescription>{setupError}</AlertDescription>
             </Alert>
           ) : (
-            <FinanceOverview userId={session.user.id} />
+            <FinanceOverview scope={scope} />
           )}
         </div>
       </div>
@@ -52,10 +58,10 @@ export default async function FinanceOverviewPage() {
   )
 }
 
-async function FinanceOverview({ userId }: { userId: string }) {
+async function FinanceOverview({ scope }: { scope: FinanceScope }) {
   const [wallets, monthlySummary] = await Promise.all([
-    getFinanceWallets(userId),
-    getFinanceMonthlySummary(userId),
+    getFinanceWallets(scope),
+    getFinanceMonthlySummary(scope),
   ])
   const activeWallets = wallets.filter((wallet) => !wallet.archivedAt)
   const archivedWallets = wallets.filter((wallet) => wallet.archivedAt)
@@ -105,7 +111,10 @@ async function FinanceOverview({ userId }: { userId: string }) {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-medium">This month</h2>
-        <TransactionSummary summaries={monthlySummary} includeAdjustments={false} />
+        <TransactionSummary
+          summaries={monthlySummary}
+          includeAdjustments={false}
+        />
       </section>
     </>
   )

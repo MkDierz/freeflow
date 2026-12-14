@@ -21,6 +21,7 @@ export type BlogPostRow = {
   published: boolean
   authorId: string | null
   authorName: string
+  companySlug: string
   tags: BlogPostTag[]
   updatedAt: string
 }
@@ -201,18 +202,17 @@ function tagWhere(query: TagsQuery): Prisma.TagWhereInput {
 
 export async function getBlogPosts(
   query: BlogPostsQuery,
-  scope: BlogPostsScope = { kind: "all" }
+  companyId: string
 ): Promise<PagedResult<BlogPostRow>> {
-  const baseWhere = postWhere(query)
-  const where: Prisma.PostWhereInput =
-    scope.kind === "own"
-      ? { AND: [baseWhere, { authorId: scope.authorId }] }
-      : baseWhere
+  const where: Prisma.PostWhereInput = {
+    ...postWhere(query),
+    companyId,
+  }
   const total = await prisma.post.count({ where })
 
   if (query.tags.length) {
     const knownTags = await prisma.tag.findMany({
-      where: { slug: { in: query.tags } },
+      where: { companyId, slug: { in: query.tags } },
       select: { slug: true },
     })
     if (knownTags.length !== query.tags.length) {
@@ -232,6 +232,7 @@ export async function getBlogPosts(
     include: {
       tags: { include: { tag: true }, orderBy: { tag: { name: "asc" } } },
       author: { select: { publicName: true, name: true } },
+      company: { select: { slug: true } },
     },
   })
 
@@ -242,6 +243,7 @@ export async function getBlogPosts(
     published: post.published,
     authorId: post.authorId,
     authorName: getAuthorDisplayName(post.author) ?? "—",
+    companySlug: post.company.slug,
     tags: post.tags.map((item) => ({
       name: item.tag.name,
       slug: item.tag.slug,
@@ -254,9 +256,9 @@ export async function getBlogPosts(
 
 export async function getTags(
   query: TagsQuery,
-  viewerId?: string
+  companyId: string
 ): Promise<PagedResult<TagRow>> {
-  const where = tagWhere(query)
+  const where: Prisma.TagWhereInput = { ...tagWhere(query), companyId }
   const total = await prisma.tag.count({ where })
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize))
   const page = Math.min(Math.max(query.page, 1), pageCount)
@@ -269,7 +271,6 @@ export async function getTags(
     take: query.pageSize,
     include: {
       _count: { select: { posts: true } },
-      posts: { include: { post: { select: { authorId: true } } } },
     },
   })
 
@@ -278,18 +279,20 @@ export async function getTags(
     name: tag.name,
     slug: tag.slug,
     postCount: tag._count.posts,
-    blockedByOtherPosts: tag.posts.some(
-      (item) => item.post.authorId !== (viewerId ?? null)
-    ),
+    // Kept field name for the table UI: deletion is blocked while any
+    // company post uses the tag.
+    blockedByOtherPosts: tag._count.posts > 0,
     updatedAt: tag.updatedAt?.toISOString() ?? null,
   }))
 
   return pageResult(rows, total, page, query.pageSize)
 }
 
-export async function getBlogAuthorOptions(): Promise<BlogAuthorOption[]> {
+export async function getBlogAuthorOptions(
+  companyId: string
+): Promise<BlogAuthorOption[]> {
   const authors = await prisma.user.findMany({
-    where: { posts: { some: {} } },
+    where: { posts: { some: { companyId } } },
     orderBy: { name: "asc" },
     select: { id: true, name: true, publicName: true },
   })
@@ -301,12 +304,14 @@ export async function getBlogAuthorOptions(): Promise<BlogAuthorOption[]> {
     .sort((a, b) => a.label.localeCompare(b.label))
 }
 
-export async function getBlogTagOptions(): Promise<TagOption[]> {
-  const tags = await prisma.tag.findMany({
+export async function getBlogTagOptions(
+  companyId: string
+): Promise<TagOption[]> {
+  return prisma.tag.findMany({
+    where: { companyId },
     orderBy: { name: "asc" },
     select: { name: true, slug: true },
   })
-  return tags
 }
 
 export function parseBlogPostsQuery(

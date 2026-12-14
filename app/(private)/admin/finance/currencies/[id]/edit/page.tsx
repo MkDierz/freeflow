@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 
 import { CurrencyForm } from "@/components/finance/currency-form"
 import { SiteHeader } from "@/components/site-header"
-import { requireFeature } from "@/lib/auth-session"
+import { requirePlatformAdmin } from "@/lib/auth-session"
 import { getCurrencyForEdit } from "@/lib/finance/queries"
 
 export default async function EditCurrencyPage({
@@ -10,7 +10,7 @@ export default async function EditCurrencyPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requireFeature("finance-admin")
+  await requirePlatformAdmin()
   const { id } = await params
   const currency = await getCurrencyForEdit(id)
   if (!currency) notFound()

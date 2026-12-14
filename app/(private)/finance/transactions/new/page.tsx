@@ -4,7 +4,7 @@ import { TransactionForm } from "@/components/finance/transaction-form"
 import { SiteHeader } from "@/components/site-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { requireSession } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth-session"
 import {
   buildVisibleCategoryTree,
   getFinanceWallets,
@@ -19,19 +19,20 @@ export default async function NewTransactionPage({
 }: {
   searchParams: Promise<RawSearchParams>
 }) {
-  const session = await requireSession()
-  const setupError = await setupFinanceForPage(session.user.id)
+  const session = await requireFinanceFeature()
+  const scope = {
+    companyId: session.companyId,
+    membershipId: session.membershipId,
+    userId: session.user.id,
+  }
+  const setupError = await setupFinanceForPage(scope)
   const query = await searchParams
   const defaultMode = query.mode === "transfer" ? "transfer" : "single"
 
   const wallets = setupError
     ? []
-    : (await getFinanceWallets(session.user.id)).filter(
-        (wallet) => !wallet.archivedAt
-      )
-  const categoryRows = setupError
-    ? []
-    : await getUserCategories(session.user.id)
+    : (await getFinanceWallets(scope)).filter((wallet) => !wallet.archivedAt)
+  const categoryRows = setupError ? [] : await getUserCategories(scope)
   const tree = buildVisibleCategoryTree(categoryRows)
 
   return (

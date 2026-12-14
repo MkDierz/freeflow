@@ -9,8 +9,8 @@ const COOLDOWN_MS = 30 * 60 * 1000
 const VISITOR_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-function lastViewKey(slug: string) {
-  return `freeflow:lastView:${slug}`
+function lastViewKey(postId: string) {
+  return `freeflow:lastView:${postId}`
 }
 
 function randomUuid(): string | null {
@@ -46,9 +46,9 @@ function getOrCreateVisitorId(): string | null {
   }
 }
 
-function isWithinCooldown(slug: string): boolean {
+function isWithinCooldown(postId: string): boolean {
   try {
-    const raw = window.localStorage.getItem(lastViewKey(slug))
+    const raw = window.localStorage.getItem(lastViewKey(postId))
     const last = raw ? Number.parseInt(raw, 10) : Number.NaN
     return Number.isFinite(last) && Date.now() - last < COOLDOWN_MS
   } catch {
@@ -56,35 +56,35 @@ function isWithinCooldown(slug: string): boolean {
   }
 }
 
-function markCounted(slug: string) {
+function markCounted(postId: string) {
   try {
-    window.localStorage.setItem(lastViewKey(slug), String(Date.now()))
+    window.localStorage.setItem(lastViewKey(postId), String(Date.now()))
   } catch {
     // Storage unavailable: the in-memory ref guard still applies.
   }
 }
 
-export function PostViewTracker({ slug }: { slug: string }) {
-  const viewedSlug = useRef<string | null>(null)
+export function PostViewTracker({ postId }: { postId: string }) {
+  const viewedPostId = useRef<string | null>(null)
 
   useEffect(() => {
-    if (viewedSlug.current === slug) return
-    if (isWithinCooldown(slug)) return
-    viewedSlug.current = slug
+    if (viewedPostId.current === postId) return
+    if (isWithinCooldown(postId)) return
+    viewedPostId.current = postId
 
     void (async () => {
       try {
-        const result = await recordPostView(slug, getOrCreateVisitorId())
+        const result = await recordPostView(postId, getOrCreateVisitorId())
         if (result.ok) {
-          markCounted(slug)
+          markCounted(postId)
         } else {
-          viewedSlug.current = null
+          viewedPostId.current = null
         }
       } catch {
-        viewedSlug.current = null
+        viewedPostId.current = null
       }
     })()
-  }, [slug])
+  }, [postId])
 
   return null
 }

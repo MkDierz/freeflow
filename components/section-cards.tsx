@@ -54,7 +54,9 @@ function PostList({
             <Link
               href={
                 post.published
-                  ? `/post/${post.slug}`
+                  ? post.companySlug === "freeflow"
+                    ? `/post/${post.slug}`
+                    : `/company/${post.companySlug}/${post.slug}`
                   : `/admin/posts/${post.id}/edit`
               }
               className="truncate font-medium hover:underline"
@@ -73,9 +75,9 @@ function PostList({
   )
 }
 
-export async function SectionCards() {
+export async function SectionCards({ companyId }: { companyId: string }) {
   const { getDashboardStats } = await import("@/lib/dashboard")
-  const stats = await getDashboardStats()
+  const stats = await getDashboardStats(companyId)
 
   return (
     <div className="flex flex-col gap-4 px-4 lg:px-6">

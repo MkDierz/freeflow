@@ -6,7 +6,7 @@ import {
 } from "@/components/finance/transaction-form"
 import { SiteHeader } from "@/components/site-header"
 import { Badge } from "@/components/ui/badge"
-import { requireSession } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth-session"
 import { toMoneyInputValue } from "@/lib/finance/money"
 import {
   buildVisibleCategoryTree,
@@ -22,14 +22,19 @@ export default async function EditTransactionPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  const session = await requireSession()
-  await setupFinanceForPage(session.user.id)
+  const session = await requireFinanceFeature()
+  const scope = {
+    companyId: session.companyId,
+    membershipId: session.membershipId,
+    userId: session.user.id,
+  }
+  await setupFinanceForPage(scope)
   const { id } = await params
 
   const [transaction, wallets, categoryRows] = await Promise.all([
-    getFinanceTransactionForEdit(session.user.id, id),
-    getFinanceWallets(session.user.id),
-    getUserCategories(session.user.id),
+    getFinanceTransactionForEdit(scope, id),
+    getFinanceWallets(scope),
+    getUserCategories(scope),
   ])
   if (!transaction) notFound()
 
@@ -73,8 +78,7 @@ export default async function EditTransactionPage({
 
   if (transaction.transfer) {
     initialValue.sourceWalletId = transaction.transfer.sourceWalletId
-    initialValue.destinationWalletId =
-      transaction.transfer.destinationWalletId
+    initialValue.destinationWalletId = transaction.transfer.destinationWalletId
     initialValue.sourceAmount = toMoneyInputValue(
       transaction.transfer.sourceAmount,
       transaction.transfer.sourceCurrency.decimalPlaces

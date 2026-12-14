@@ -20,6 +20,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 - **SEO**: per-post metadata (absolute `seoTitle` or title, `seoDescription` or excerpt, canonical override or `/post/[slug]`, robots from `noIndex`, Open Graph article + Twitter), escaped `BlogPosting` JSON-LD (`components/seo/article-json-ld.tsx`), Geist fonts, `metadataBase` from site URL env, `htmlLimitedBots` so metadata lands in the initial `<head>`.
 - **Sitemap / robots**: `/sitemap.xml` lists `/`, `/posts`, and published indexable posts with real `updatedAt` lastmod; robots allows all crawlers plus AI crawlers (GPTBot, ClaudeBot, PerplexityBot) on `/posts` + `/post/`, disallows `/admin/` and `/api/`.
 - **Images**: `next/image` with `remotePatterns` currently allowing only `https://placehold.co/**` (add a pattern before using another external cover-image host).
+- **404 pages**: custom not-found UI per area — root fallback (unmatched URLs, public header), public (`/post/[slug]` misses, "Browse posts" actions), and private (missing records on edit pages, inside the sidebar layout with Dashboard/Finance actions). All are server-rendered with a 404 status.
 
 ## Authentication & profiles
 

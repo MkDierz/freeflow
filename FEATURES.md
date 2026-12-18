@@ -104,6 +104,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 
 ## Admin: Offerings (`/admin/offerings`, feature `offerings`)
 
+- **Store visibility alert**: when the storefront is disabled (or store settings were never created) and the company has published offerings, an alert at the top of the page explains that customers can't see them and links to Company Settings to enable the shop.
 - **Table**: title/slug, type (Product/Service/Bundle), status, price, processing time, order count, updated; quick Publish/Unpublish/Archive actions; search + status/type filters (all state in URL).
 - **Create/edit form**: title, slug (auto from title, unique per company), type, summary, sanitized rich-text description, cover image URL + alt (required with image), price + currency (active `FinanceCurrency`, money-as-string at currency scale), processing time (days + optional label), payment timing (**before fulfillment** vs **before completion/handover**), featured flag, sort order, and intent buttons (Save draft / Publish / Save & archive).
 - **Bundles**: components are picked from the company's non-bundle offerings (same company, published before the bundle can publish, no nested bundles); the bundle carries its own price.

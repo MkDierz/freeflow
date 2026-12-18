@@ -46,8 +46,16 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 - **Apply Filter** dropdown reveals picker filters (status, tag multi-select, owner, role, usage…) as removable pills on a second row, with a **Clear filter** button and an active-count badge on the button.
 - Skeleton fallbacks while filters hydrate (no layout pop-in).
 
+## Loading & feedback
+
+- **Route fallbacks**: `app/(private)/loading.tsx` (generic page skeleton), `app/(private)/dashboard/loading.tsx` (chart/cards/lists placeholders), and `app/(client)/loading.tsx` (centered spinner) — instant, prefetched Suspense fallbacks; the sidebar layout stays interactive. Public routes intentionally have no fallbacks (fast SSR).
+- **Streaming**: the dashboard (chart, stat cards, commerce counters) and the finance overview (wallets + summary) render their shell immediately and stream data sections in behind `<Suspense>` with matching skeletons.
+- **Shared primitives**: `components/loading.tsx` — `Spinner`, `HeaderBarSkeleton`, `PageSkeleton`, `CardGridSkeleton`, `WalletGridSkeleton`, `ChartSkeleton` — built on the `Skeleton` primitive (animate-pulse) + `Loader2Icon` (animate-spin); table filter controls keep their debounce/pending spinners.
+- **Gaps**: admin list tables still await queries inline (no per-table Suspense yet); no pending dim on the table body during filter transitions.
+
 ## Admin: Dashboard (`/dashboard`)
 
+- Shell renders immediately; chart, stat cards, and commerce counters stream in behind `<Suspense>` with skeleton fallbacks (see Loading & feedback).
 - Stat cards: published/draft post counts, tag counts (incl. unused), total views.
 - **Views chart**: site-wide views + unique visitors per day for the last 7/30/90 days (`?range=`), CSS bars with zero-filled days.
 - Recently updated posts (5) and top posts by views (5) lists.

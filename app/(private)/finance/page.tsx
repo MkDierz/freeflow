@@ -1,6 +1,8 @@
+import { Suspense } from "react"
 import Link from "next/link"
 import { PlusIcon } from "lucide-react"
 
+import { WalletGridSkeleton } from "@/components/loading"
 import { SiteHeader } from "@/components/site-header"
 import { TransactionSummary } from "@/components/finance/transaction-summary"
 import { WalletCard } from "@/components/finance/wallet-card"
@@ -50,7 +52,9 @@ export default async function FinanceOverviewPage() {
               <AlertDescription>{setupError}</AlertDescription>
             </Alert>
           ) : (
-            <FinanceOverview scope={scope} />
+            <Suspense fallback={<WalletGridSkeleton />}>
+              <FinanceOverview scope={scope} />
+            </Suspense>
           )}
         </div>
       </div>

@@ -26,6 +26,7 @@ export type PublicPostCardData = {
   updatedAt: string
   authorName: string
   companySlug: string
+  companyName: string
   tags: PublicPostTag[]
 }
 
@@ -49,7 +50,7 @@ const publicPostInclude = {
     orderBy: { tag: { name: "asc" as const } },
   },
   author: { select: { publicName: true, name: true } },
-  company: { select: { slug: true } },
+  company: { select: { slug: true, name: true } },
 } satisfies Prisma.PostInclude
 
 function toCardData(
@@ -66,6 +67,7 @@ function toCardData(
     updatedAt: post.updatedAt.toISOString(),
     authorName: getPostAuthorName(post),
     companySlug: post.company.slug,
+    companyName: post.company.name,
     tags: post.tags.map((item) => ({
       name: item.tag.name,
       slug: item.tag.slug,
@@ -263,6 +265,44 @@ export async function getPublicCompaniesForSitemap() {
     where: { disabled: false, blogVisibility: "PUBLIC" },
     select: { slug: true },
   })
+}
+
+export type PublicCompanyBlog = {
+  id: string
+  name: string
+  slug: string
+  blogDescription: string | null
+  displayName: string
+  publishedPosts: number
+  storePublic: boolean
+}
+
+/** Public, non-disabled company blogs for the /companies directory. */
+export async function getPublicCompanyBlogs(): Promise<PublicCompanyBlog[]> {
+  const companies = await prisma.company.findMany({
+    where: { disabled: false, blogVisibility: "PUBLIC" },
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      blogDescription: true,
+      blogDisplayName: true,
+      _count: { select: { posts: { where: { published: true } } } },
+      commerceSettings: { select: { storeVisibility: true } },
+    },
+  })
+  return companies.map((company) => ({
+    id: company.id,
+    name: company.name,
+    slug: company.slug,
+    blogDescription: company.blogDescription,
+    // Mirrors companyDisplayName() in lib/company-blog.ts (inlined to avoid
+    // a circular import).
+    displayName: company.blogDisplayName?.trim() || company.name,
+    publishedPosts: company._count.posts,
+    storePublic: company.commerceSettings?.storeVisibility === "PUBLIC",
+  }))
 }
 
 export async function getCompanyBySlug(slug: string) {

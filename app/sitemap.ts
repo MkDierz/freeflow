@@ -51,6 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${baseUrl}/`, lastModified: latestModified },
     { url: `${baseUrl}/posts`, lastModified: latestModified },
+    { url: `${baseUrl}/companies`, lastModified: latestModified },
     ...companyEntries,
     ...postEntries,
     ...shopEntries,

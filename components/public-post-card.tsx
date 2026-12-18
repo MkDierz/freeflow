@@ -51,6 +51,13 @@ export function PublicPostCard({ post }: { post: PublicPostCardData }) {
         </p>
         <p className="text-xs text-muted-foreground">
           Written by {post.authorName}
+          {" · "}
+          <Link
+            href={`/company/${post.companySlug}`}
+            className="hover:underline"
+          >
+            {post.companyName}
+          </Link>
           {date ? (
             <>
               {" · "}

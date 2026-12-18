@@ -22,6 +22,14 @@ export function PublicHeader() {
           >
             Posts
           </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            render={<Link href="/companies" />}
+            nativeButton={false}
+          >
+            Companies
+          </Button>
           <PublicSessionNav />
         </div>
       </div>

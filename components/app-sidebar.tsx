@@ -7,7 +7,7 @@ import {
   type SwitcherCompany,
 } from "@/components/company-switcher"
 import { NavMain, type NavItem } from "@/components/nav-main"
-import { NavUser } from "@/components/nav-user"
+import { NavUser, type NavUserData } from "@/components/nav-user"
 import {
   Sidebar,
   SidebarContent,
@@ -21,11 +21,13 @@ export function AppSidebar({
   navigation,
   companies,
   activeCompanyId,
+  user,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   navigation: NavItem[]
   companies: SwitcherCompany[]
   activeCompanyId: string | null
+  user: NavUserData
 }) {
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -43,7 +45,7 @@ export function AppSidebar({
         <NavMain navigation={navigation} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser />
+        <NavUser user={user} />
       </SidebarFooter>
     </Sidebar>
   )

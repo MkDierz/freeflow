@@ -19,7 +19,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { authClient, useSession } from "@/lib/auth-client"
+import { authClient } from "@/lib/auth-client"
 import {
   EllipsisVerticalIcon,
   CircleUserRoundIcon,
@@ -39,17 +39,22 @@ function initials(value: string) {
   return result || "U"
 }
 
-export function NavUser() {
+/** User info passed down from the private layout, which already resolved
+ * the session server-side — no client session fetch here. */
+export type NavUserData = {
+  name: string | null
+  email: string
+  image?: string | null
+}
+
+export function NavUser({ user }: { user: NavUserData }) {
   const router = useRouter()
-  const { data: session, isPending } = useSession()
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const user = session?.user
-  const name =
-    user?.name?.trim() || user?.email || (isPending ? "Loading…" : "User")
-  const email = user?.email || (isPending ? "Loading…" : "")
-  const avatar = user?.image || undefined
+  const name = user.name?.trim() || user.email || "User"
+  const email = user.email
+  const avatar = user.image || undefined
 
   const { isMobile } = useSidebar()
 

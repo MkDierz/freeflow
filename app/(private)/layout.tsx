@@ -159,6 +159,11 @@ export default async function PrivateLayout({
         navigation={navigation}
         companies={companies}
         activeCompanyId={tenant?.companyId ?? null}
+        user={{
+          name: session.user.name,
+          email: session.user.email,
+          image: session.user.image,
+        }}
       />
       <SidebarInset className="min-w-0">{children}</SidebarInset>
     </SidebarProvider>

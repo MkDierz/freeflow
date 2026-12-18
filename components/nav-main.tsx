@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import Link from "next/link"
 
 import {
   SidebarGroup,
@@ -31,7 +32,7 @@ export function NavMain({ navigation }: { navigation: NavItem[] }) {
             <SidebarMenuItem key={`${item.title}-${item.url}`}>
               <SidebarMenuButton
                 tooltip={item.title}
-                render={<a href={item.url} />}
+                render={<Link href={item.url} />}
               >
                 {item.icon}
                 <span>{item.title}</span>

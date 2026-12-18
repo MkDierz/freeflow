@@ -6,7 +6,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 
 ## Public site
 
-- **Header** (public layout): "Freeflow" wordmark → `/`; **Posts** link → `/posts`; right-side button is **Dashboard** → `/dashboard` when logged in, **Login** → `/login` when logged out (client session leaf so pages stay static/ISR).
+- **Header** (public layout): "Freeflow" wordmark → `/`; **Posts** link → `/posts`; right-side button is **Dashboard** → `/dashboard` when logged in, **Login** → `/login` when logged out — decided server-side per request (`getPublicSession`), so the correct button ships in SSR HTML and public routes render dynamically (no ISR/client session hook).
 - **Landing page (`/`)**: static hero with "Browse posts" CTA. No database access on this page.
 - **Posts list (`/posts`)**: all published, indexable posts from publicly visible company blogs, newest first (fixed page size 9).
 - **Company blogs (`/company/[slug]`, `/company/[slug]/[postSlug]`)**: each company has its own blog at its slug. The blog header shows the company's configured public blog name (or company name) and description. Visibility is company-controlled: **Public** (anyone, indexable, in sitemap), **Private** (signed-in company members only, `noindex`, excluded from sitemap/global list), or **Disabled**. Slugs are unique per company, so companies can reuse post slugs freely.
@@ -15,7 +15,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
   - Multi-select **Tags** filter (AND semantics: post must carry every selected tag), shown as removable pills on their own row with Clear filters.
   - Simple pagination: **Previous / "Page X of Y" / Next** (disabled at bounds), result count, empty state with clear-filters action.
   - Cards show cover image (or placeholder), title, excerpt, "Written by …", date, and tag chips linking to `/posts?tag=…`.
-- **Post page (`/post/[slug]`)**: server-rendered article page (ISR 60s, statically generated for published posts) for the **default company** (`freeflow`); other companies' posts live under `/company/[slug]/[postSlug]` with a company publisher in JSON-LD.
+- **Post page (`/post/[slug]`)**: server-rendered article page (rendered per request — no ISR) for the **default company** (`freeflow`); other companies' posts live under `/company/[slug]/[postSlug]` with a company publisher in JSON-LD.
   - Cover image (eager, high fetch priority), title, excerpt, "Written by \<profile public name\>", Published/Updated dates, tag badges in the header linking to the filtered `/posts` list (no duplicate tag row at the bottom), "Back to posts".
   - Rich-text body sanitized server-side; views counted by `PostViewTracker` with a 30-minute per-slug cooldown (anonymous visitor id kept in `localStorage`), rolling into lifetime `PostStat` plus per-day `PostDailyStat` (see Analytics).
   - Drafts and missing slugs return true 404s. `noIndex` posts remain reachable by URL but carry `noindex,nofollow` and are excluded from `/posts` and the sitemap.

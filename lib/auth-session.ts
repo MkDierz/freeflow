@@ -76,6 +76,23 @@ export async function requireSession() {
   return session
 }
 
+/**
+ * Best-effort session for public UI (never redirects). Disabled users count
+ * as signed out, matching requireSession semantics. Reads request headers,
+ * so callers (and their routes) render dynamically.
+ */
+export async function getPublicSession() {
+  const session = await getSession()
+  if (!session) return null
+
+  const appUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { disabled: true },
+  })
+  if (appUser?.disabled) return null
+  return session
+}
+
 async function resolveTenantContext(
   userId: string
 ): Promise<TenantContext | null> {

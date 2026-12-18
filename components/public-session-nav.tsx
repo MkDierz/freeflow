@@ -1,23 +1,16 @@
-"use client"
-
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
-import { useSession } from "@/lib/auth-client"
+import { getPublicSession } from "@/lib/auth-session"
 
 /**
- * Smallest client leaf of the public header. Kept client-side (via the
- * session hook) so public pages stay static/ISR instead of opting into
- * dynamic rendering through a server-side headers() read.
+ * Server-side session check for the public header: the Dashboard/Login CTA
+ * is decided per request, so the correct button ships in SSR HTML (no
+ * client session hook, no pending placeholder). The headers() read makes
+ * public routes dynamic — that is the accepted trade-off.
  */
-export function PublicSessionNav() {
-  const { data: session, isPending } = useSession()
-
-  if (isPending) {
-    // Neutral placeholder keeps the header layout stable while the
-    // session request resolves.
-    return <span aria-hidden="true" className="h-8 w-20" />
-  }
+export async function PublicSessionNav() {
+  const session = await getPublicSession()
 
   if (session?.user) {
     return (

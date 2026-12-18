@@ -18,8 +18,6 @@ import {
 } from "@/lib/public-posts"
 import { getSiteUrl } from "@/lib/site"
 
-export const revalidate = 60
-
 type PageProps = { params: Promise<{ slug: string }> }
 
 /** Global /post/[slug] is the default company's public face only. */

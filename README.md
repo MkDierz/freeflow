@@ -2,7 +2,7 @@
 
 A posts CMS built on Next.js App Router, Prisma + PostgreSQL (Supabase), and Better Auth — with a public, SEO-friendly reading side and a protected admin for posts, tags, users, roles, and features.
 
-Public pages are server-rendered with full metadata, JSON-LD, sitemap/robots, and ISR. The admin is a set of reusable server-side data tables (filtering, sorting, pagination all live in the URL) with dynamic role/feature access control.
+Public pages are server-rendered per request (the header resolves the session server-side) with full metadata, JSON-LD, and sitemap/robots. The admin is a set of reusable server-side data tables (filtering, sorting, pagination all live in the URL) with dynamic role/feature access control.
 
 ## Features
 

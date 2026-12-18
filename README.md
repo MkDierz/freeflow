@@ -6,7 +6,7 @@ Public pages are server-rendered per request (the header resolves the session se
 
 ## Features
 
-- **Public site** — landing page with latest posts, a `/posts` list with search + multi-tag filtering and simple Prev/Next pagination, and `/post/[slug]` articles with cover images, tags (linking back to filtered lists), "Written by …" bylines, view tracking, `BlogPosting` JSON-LD, Open Graph/Twitter metadata, and per-post SEO overrides.
+- **Public site** — landing page with a product hero + feature overview, a `/posts` list with search + multi-tag filtering and simple Prev/Next pagination, and `/post/[slug]` articles with cover images, tags (linking back to filtered lists), "Written by …" bylines, view tracking, `BlogPosting` JSON-LD, Open Graph/Twitter metadata, and per-post SEO overrides.
 - **Admin posts & tags** — create/edit with a Tiptap rich-text editor (sanitized on save), shared tags, publish/draft, `noIndex`, custom slug/SEO/canonical fields. Honest timestamps: `publishedAt` is set on first publish only, `updatedAt` changes only on real edits.
 - **Rich tables** — server-side search (debounced, right-aligned), pill filters (including multi-select tags), owner filter (admins), sorting, and pagination; all table state persists in query params across reloads. The same patterns power Users, Roles, and Features tables.
 - **Multi-company tenancy + dynamic access control** — users belong to companies via `CompanyMembership` (one per-company role each; users can belong to multiple companies and switch with the sidebar workspace switcher). Per-company roles (`admin`, `writter` — spelling intentional, `finance`, `pm`, `worker`, `pm-worker`) map to tenant features (`posts`, `tags`, `dashboard`, `finance`, `finance-admin`, `users`, `roles`, `company-settings`, `offerings`, `orders`, `tasks`, `payments`); the sidebar and every route/mutation check are driven by `Feature.key` within the active company, tightly scoping posts, tags, and finance data. A platform super admin (`User.isPlatformAdmin`) manages companies, currencies, and the feature catalog without automatic tenant-data access. Guards prevent self-role-changes, self-membership-disable, and disabling/removing a company's last active admin. Each company also gets its own blog at `/company/[slug]` (public, private-to-members, or disabled, with optional public branding).
@@ -83,7 +83,7 @@ Route groups add no URL segments; `app/(private)/layout.tsx` adds the sidebar, `
 
 **Public** (no login required)
 
-- `/` — landing page with latest posts
+- `/` — landing page (product hero + feature overview)
 - `/posts` — all published (indexable) posts; `?query=` search and repeated `?tag=` multi-tag filters, `?page=` pagination
 - `/post/[slug]` — article (published only; drafts 404), SEO metadata + JSON-LD
 - `/login`, `/register`

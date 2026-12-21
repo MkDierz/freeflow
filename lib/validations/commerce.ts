@@ -128,6 +128,40 @@ export function normalizeOfferingInput(input: OfferingInput): OfferingInput {
   }
 }
 
+export const workflowTemplateInputSchema = z.object({
+  name: z.string().trim().min(1, "Template name is required.").max(120),
+  description: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .nullable()
+    .transform((value) => value ?? ""),
+  workflowSteps: z.array(workflowStepInputSchema).default([]),
+  workflowTransitions: z.array(workflowTransitionInputSchema).default([]),
+})
+
+export type WorkflowTemplateInput = z.infer<typeof workflowTemplateInputSchema>
+
+/** Same key normalization as offerings (slugified step/transition keys). */
+export function normalizeWorkflowTemplateInput(
+  input: WorkflowTemplateInput
+): WorkflowTemplateInput {
+  const steps = input.workflowSteps.map((step, index) => {
+    const key = slugify(step.key || step.name) || `step-${index + 1}`
+    return { ...step, key, instructions: step.instructions ?? "" }
+  })
+  return {
+    ...input,
+    workflowSteps: steps,
+    workflowTransitions: input.workflowTransitions.map((t) => ({
+      ...t,
+      toKey: t.toKey ? slugify(t.toKey) : null,
+      fromKey: slugify(t.fromKey),
+    })),
+  }
+}
+
 export const commerceSettingsInputSchema = z.object({
   storeVisibility: z.enum(["PUBLIC", "PRIVATE", "DISABLED"]),
   storeDisplayName: optionalText(80),

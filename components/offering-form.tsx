@@ -2,11 +2,16 @@
 
 import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
 import { upsertOfferingAction } from "@/lib/actions/commerce"
 import { slugify } from "@/lib/content"
 import { UploadCoverButton } from "@/components/upload-cover-button"
+import {
+  WorkflowBuilder,
+  toBuilderStep,
+  type WorkflowBuilderStep,
+  type WorkflowBuilderTransition,
+} from "@/components/workflow-builder"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -65,40 +70,8 @@ export type ComponentOption = {
   status: string
 }
 
-type StepState = OfferingFormInitial["steps"][number] & {
-  estimatedMinutes: string
-}
-type TransitionState = OfferingFormInitial["transitions"][number]
-
-const ACTOR_OPTIONS = [
-  { value: "STAFF", label: "Any staff (orders/tasks)" },
-  { value: "ASSIGNEE", label: "Assigned worker / PM / admin" },
-  { value: "PROJECT_MANAGER", label: "Project manager / admin" },
-  { value: "CLIENT", label: "Client (buyer)" },
-] as const
-
-const KIND_OPTIONS = [
-  { value: "COMPLETE", label: "Complete" },
-  { value: "APPROVE", label: "Approve" },
-  { value: "DECLINE", label: "Decline" },
-  { value: "REVERT", label: "Revert" },
-  { value: "CUSTOM", label: "Custom" },
-] as const
-
 const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
-
-function uniqueKey(base: string, taken: Set<string>) {
-  const root = slugify(base) || "step"
-  let candidate = root
-  let suffix = 2
-  while (taken.has(candidate)) {
-    candidate = `${root}-${suffix}`
-    suffix += 1
-  }
-  taken.add(candidate)
-  return candidate
-}
 
 export function OfferingForm({
   initial,
@@ -145,16 +118,10 @@ export function OfferingForm({
   const [componentIds, setComponentIds] = useState<string[]>(
     initial?.componentIds ?? []
   )
-  const [steps, setSteps] = useState<StepState[]>(
-    (initial?.steps ?? []).map((s) => ({
-      ...s,
-      estimatedMinutes:
-        s.estimatedDurationMinutes != null
-          ? String(s.estimatedDurationMinutes)
-          : "",
-    }))
+  const [steps, setSteps] = useState<WorkflowBuilderStep[]>(
+    (initial?.steps ?? []).map(toBuilderStep)
   )
-  const [transitions, setTransitions] = useState<TransitionState[]>(
+  const [transitions, setTransitions] = useState<WorkflowBuilderTransition[]>(
     initial?.transitions ?? []
   )
 
@@ -162,65 +129,6 @@ export function OfferingForm({
     () => currencies.find((c) => c.id === currencyId),
     [currencies, currencyId]
   )
-
-  function updateStep(index: number, patch: Partial<StepState>) {
-    setSteps((prev) =>
-      prev.map((s, i) => (i === index ? { ...s, ...patch } : s))
-    )
-  }
-
-  function addStep() {
-    setSteps((prev) => {
-      const taken = new Set(prev.map((s) => s.key))
-      const name = `Step ${prev.length + 1}`
-      return [
-        ...prev,
-        {
-          key: uniqueKey(name, taken),
-          name,
-          instructions: "",
-          actorType: "STAFF" as const,
-          clientVisible: false,
-          isStart: prev.length === 0,
-          requiresPayment: false,
-          estimatedDurationMinutes: null,
-          estimatedMinutes: "",
-        },
-      ]
-    })
-  }
-
-  function removeStep(index: number) {
-    const removed = steps[index]
-    setSteps((prev) => prev.filter((_, i) => i !== index))
-    setTransitions((prev) =>
-      prev.filter((t) => t.fromKey !== removed.key && t.toKey !== removed.key)
-    )
-  }
-
-  function moveStep(index: number, delta: 1 | -1) {
-    const target = index + delta
-    if (target < 0 || target >= steps.length) return
-    setSteps((prev) => {
-      const next = [...prev]
-      const [moved] = next.splice(index, 1)
-      next.splice(target, 0, moved)
-      return next
-    })
-  }
-
-  function generateSequential() {
-    setSteps((prev) => prev.map((s, i) => ({ ...s, isStart: i === 0 })))
-    setTransitions(
-      steps.map((step, i) => ({
-        fromKey: step.key,
-        toKey: i + 1 < steps.length ? steps[i + 1].key : null,
-        label: i + 1 < steps.length ? "Complete step" : "Complete order",
-        kind: "COMPLETE" as const,
-        requiresNote: false,
-      }))
-    )
-  }
 
   function submit(intent: "DRAFT" | "PUBLISHED" | "ARCHIVED") {
     setError(null)
@@ -556,314 +464,17 @@ export function OfferingForm({
             Design step, or Bug fixing → Testing. Orders keep a snapshot of this
             workflow, so edits only affect new orders.
           </p>
-          {err("workflowSteps")}
-          {steps.map((step, index) => (
-            <div
-              key={step.key}
-              className="flex flex-col gap-3 rounded-lg border p-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium">
-                  Step {index + 1}: {step.name || "Untitled"}
-                </p>
-                <div className="flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={isPending || index === 0}
-                    onClick={() => moveStep(index, -1)}
-                    aria-label="Move step up"
-                  >
-                    <ArrowUpIcon aria-hidden="true" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={isPending || index === steps.length - 1}
-                    onClick={() => moveStep(index, 1)}
-                    aria-label="Move step down"
-                  >
-                    <ArrowDownIcon aria-hidden="true" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={isPending}
-                    onClick={() => removeStep(index)}
-                    aria-label="Remove step"
-                  >
-                    <Trash2Icon aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field>
-                  <FieldLabel>Step name</FieldLabel>
-                  <Input
-                    value={step.name}
-                    onChange={(e) =>
-                      updateStep(index, { name: e.target.value })
-                    }
-                    disabled={isPending}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Who acts on this step?</FieldLabel>
-                  <select
-                    className={selectClass}
-                    value={step.actorType}
-                    onChange={(e) =>
-                      updateStep(index, {
-                        actorType: e.target.value as StepState["actorType"],
-                      })
-                    }
-                    disabled={isPending}
-                  >
-                    {ACTOR_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field>
-                  <FieldLabel>Estimated minutes (optional)</FieldLabel>
-                  <Input
-                    type="number"
-                    min={0}
-                    value={step.estimatedMinutes}
-                    onChange={(e) =>
-                      updateStep(index, { estimatedMinutes: e.target.value })
-                    }
-                    disabled={isPending}
-                  />
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel>Instructions</FieldLabel>
-                <Textarea
-                  value={step.instructions}
-                  onChange={(e) =>
-                    updateStep(index, { instructions: e.target.value })
-                  }
-                  disabled={isPending}
-                  rows={2}
-                />
-              </Field>
-              <div className="flex flex-wrap gap-4">
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={step.isStart}
-                    onCheckedChange={(c) => {
-                      if (c === true) {
-                        setSteps((prev) =>
-                          prev.map((s, i) => ({
-                            ...s,
-                            isStart: i === index,
-                          }))
-                        )
-                      }
-                    }}
-                    disabled={isPending}
-                  />
-                  Starting step
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={step.clientVisible}
-                    onCheckedChange={(c) =>
-                      updateStep(index, { clientVisible: c === true })
-                    }
-                    disabled={isPending}
-                  />
-                  Visible to client
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={step.requiresPayment}
-                    onCheckedChange={(c) =>
-                      updateStep(index, { requiresPayment: c === true })
-                    }
-                    disabled={isPending}
-                  />
-                  Requires verified payment to finish
-                </label>
-              </div>
-            </div>
-          ))}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending}
-              onClick={addStep}
-            >
-              <PlusIcon aria-hidden="true" data-icon="inline-start" />
-              Add step
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isPending || !steps.length}
-              onClick={generateSequential}
-            >
-              Generate sequential flow
-            </Button>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <p className="text-sm font-medium">Transitions</p>
-            {err("workflowTransitions")}
-            {transitions.map((t, index) => (
-              <div
-                key={index}
-                className="grid items-end gap-3 rounded-lg border p-3 md:grid-cols-[1fr_1fr_1fr_auto]"
-              >
-                <Field>
-                  <FieldLabel>From</FieldLabel>
-                  <select
-                    className={selectClass}
-                    value={t.fromKey}
-                    onChange={(e) =>
-                      setTransitions((prev) =>
-                        prev.map((x, i) =>
-                          i === index ? { ...x, fromKey: e.target.value } : x
-                        )
-                      )
-                    }
-                    disabled={isPending}
-                  >
-                    {steps.map((s) => (
-                      <option key={s.key} value={s.key}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field>
-                  <FieldLabel>To</FieldLabel>
-                  <select
-                    className={selectClass}
-                    value={t.toKey ?? ""}
-                    onChange={(e) =>
-                      setTransitions((prev) =>
-                        prev.map((x, i) =>
-                          i === index
-                            ? { ...x, toKey: e.target.value || null }
-                            : x
-                        )
-                      )
-                    }
-                    disabled={isPending}
-                  >
-                    <option value="">Complete order</option>
-                    {steps.map((s) => (
-                      <option key={s.key} value={s.key}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field>
-                  <FieldLabel>Label / kind</FieldLabel>
-                  <div className="flex gap-2">
-                    <Input
-                      value={t.label}
-                      onChange={(e) =>
-                        setTransitions((prev) =>
-                          prev.map((x, i) =>
-                            i === index ? { ...x, label: e.target.value } : x
-                          )
-                        )
-                      }
-                      disabled={isPending}
-                      placeholder="Approve"
-                    />
-                    <select
-                      className={selectClass}
-                      value={t.kind}
-                      onChange={(e) =>
-                        setTransitions((prev) =>
-                          prev.map((x, i) =>
-                            i === index
-                              ? {
-                                  ...x,
-                                  kind: e.target
-                                    .value as TransitionState["kind"],
-                                }
-                              : x
-                          )
-                        )
-                      }
-                      disabled={isPending}
-                      aria-label="Transition kind"
-                    >
-                      {KIND_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <label className="mt-2 flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={t.requiresNote}
-                      onCheckedChange={(c) =>
-                        setTransitions((prev) =>
-                          prev.map((x, i) =>
-                            i === index ? { ...x, requiresNote: c === true } : x
-                          )
-                        )
-                      }
-                      disabled={isPending}
-                    />
-                    Note required
-                  </label>
-                </Field>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8"
-                  disabled={isPending}
-                  aria-label="Remove transition"
-                  onClick={() =>
-                    setTransitions((prev) => prev.filter((_, i) => i !== index))
-                  }
-                >
-                  <Trash2Icon aria-hidden="true" />
-                </Button>
-              </div>
-            ))}
-            <div>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isPending || !steps.length}
-                onClick={() =>
-                  setTransitions((prev) => [
-                    ...prev,
-                    {
-                      fromKey: steps[0].key,
-                      toKey: steps[1]?.key ?? null,
-                      label: "Complete step",
-                      kind: "COMPLETE",
-                      requiresNote: false,
-                    },
-                  ])
-                }
-              >
-                <PlusIcon aria-hidden="true" data-icon="inline-start" />
-                Add transition
-              </Button>
-            </div>
-          </div>
+          <WorkflowBuilder
+            steps={steps}
+            transitions={transitions}
+            onChange={(nextSteps, nextTransitions) => {
+              setSteps(nextSteps)
+              setTransitions(nextTransitions)
+            }}
+            disabled={isPending}
+            stepsError={fieldErrors.workflowSteps}
+            transitionsError={fieldErrors.workflowTransitions}
+          />
         </CardContent>
       </Card>
 

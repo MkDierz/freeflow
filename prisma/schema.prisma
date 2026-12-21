@@ -64,6 +64,7 @@ model Company {
   offerings         Offering[]
   orders            Order[]
   clients           CompanyClient[]
+  workflowTemplates WorkflowTemplate[]
 
   @@map("company")
 }
@@ -589,6 +590,11 @@ model Offering {
   workflowSteps         WorkflowStepDefinition[]
   workflowTransitions   WorkflowTransitionDefinition[]
   orders                Order[]
+  // Live template link: when set, the offering's workflow comes from this
+  // template (orders still snapshot the graph at creation). Restrict keeps
+  // templates deletable only while no offering references them.
+  workflowTemplateId    String?
+  workflowTemplate      WorkflowTemplate?              @relation(fields: [workflowTemplateId], references: [id], onDelete: Restrict)
 
   @@unique([companyId, slug])
   @@index([companyId, status])
@@ -645,6 +651,63 @@ model WorkflowTransitionDefinition {
   sortOrder    Int                     @default(0)
 
   @@index([offeringId])
+  @@index([fromStepId])
+  @@index([toStepId])
+}
+
+// Company-level reusable workflow graphs. Offerings attach via
+// Offering.workflowTemplateId (live link — template edits propagate to
+// attached offerings; in-flight orders keep their own snapshots).
+model WorkflowTemplate {
+  id          String    @id @default(cuid())
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name        String
+  description String    @default("")
+  steps       WorkflowTemplateStep[]
+  transitions WorkflowTemplateTransition[]
+  offerings   Offering[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([companyId])
+}
+
+model WorkflowTemplateStep {
+  id                       String    @id @default(cuid())
+  templateId               String
+  template                 WorkflowTemplate       @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  key                      String
+  name                     String
+  instructions             String    @default("")
+  actorType                WorkflowActorType @default(STAFF)
+  clientVisible            Boolean   @default(false)
+  isStart                  Boolean   @default(false)
+  isTerminal               Boolean   @default(false)
+  requiresPayment          Boolean   @default(false)
+  estimatedDurationMinutes Int?
+  sortOrder                Int       @default(0)
+  transitionsFrom          WorkflowTemplateTransition[] @relation("TemplateTransitionFrom")
+  transitionsTo            WorkflowTemplateTransition[] @relation("TemplateTransitionTo")
+
+  @@unique([templateId, key])
+  @@index([templateId, sortOrder])
+}
+
+model WorkflowTemplateTransition {
+  id           String    @id @default(cuid())
+  templateId   String
+  template     WorkflowTemplate       @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  fromStepId   String
+  fromStep     WorkflowTemplateStep   @relation("TemplateTransitionFrom", fields: [fromStepId], references: [id], onDelete: Cascade)
+  toStepId     String?
+  toStep       WorkflowTemplateStep?  @relation("TemplateTransitionTo", fields: [toStepId], references: [id], onDelete: Cascade)
+  label        String
+  kind         WorkflowTransitionKind @default(COMPLETE)
+  requiresNote Boolean   @default(false)
+  sortOrder    Int       @default(0)
+
+  @@index([templateId])
   @@index([fromStepId])
   @@index([toStepId])
 }

@@ -14,6 +14,7 @@ import {
   TagsIcon,
   UsersIcon,
   WalletIcon,
+  WorkflowIcon,
 } from "lucide-react"
 
 import { AppSidebar } from "@/components/app-sidebar"
@@ -44,6 +45,12 @@ const NAVIGATION: NavItem[] = [
     url: "/admin/offerings",
     featureKey: "offerings",
     icon: <PackageIcon />,
+  },
+  {
+    title: "Workflows",
+    url: "/admin/workflows",
+    featureKey: "offerings",
+    icon: <WorkflowIcon />,
   },
   {
     title: "Orders",

@@ -1,26 +1,32 @@
 import type { NextConfig } from "next"
 
 /**
- * Allow next/image to optimize covers uploaded to the Supabase Storage
- * bucket (STORAGE_DRIVER=supabase). Local-driver covers are same-origin
- * (/uploads/...) and need no pattern.
+ * Allow next/image to optimize covers stored in S3-compatible storage
+ * (STORAGE_DRIVER=s3): derive host + path prefix from S3_PUBLIC_BASE_URL,
+ * or from the AWS-derived virtual-hosted base when no endpoint is set.
+ * Local-driver covers are same-origin (/uploads/...) and need no pattern.
  */
-function supabaseImagePattern() {
-  const raw = process.env.SUPABASE_STORAGE_URL?.trim()
-  if (!raw) return null
+function s3ImagePattern() {
+  const bucket = process.env.S3_BUCKET?.trim()
+  const region = process.env.S3_REGION?.trim() || "us-east-1"
+  const base =
+    process.env.S3_PUBLIC_BASE_URL?.trim() ||
+    (bucket ? `https://${bucket}.s3.${region}.amazonaws.com` : "")
+  if (!base) return null
   try {
-    const { hostname } = new URL(raw)
+    const url = new URL(base)
     return {
-      protocol: "https" as const,
-      hostname,
-      pathname: "/storage/v1/object/public/**",
+      protocol:
+        url.protocol === "http:" ? ("http" as const) : ("https" as const),
+      hostname: url.hostname,
+      pathname: `${url.pathname.replace(/\/+$/, "")}/**`,
     }
   } catch {
     return null
   }
 }
 
-const supabasePattern = supabaseImagePattern()
+const s3Pattern = s3ImagePattern()
 
 const nextConfig: NextConfig = {
   // Legacy names: the canonical term is "posts". Old /blog and
@@ -49,7 +55,7 @@ const nextConfig: NextConfig = {
         hostname: "placehold.co",
         pathname: "/**",
       },
-      ...(supabasePattern ? [supabasePattern] : []),
+      ...(s3Pattern ? [s3Pattern] : []),
     ],
   },
 }

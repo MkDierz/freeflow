@@ -2,19 +2,39 @@ import { randomUUID } from "node:crypto"
 import { mkdir, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 
-import { createClient } from "@supabase/supabase-js"
+import {
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3"
 
 /**
  * Cover image storage, selected by `STORAGE_DRIVER`:
  * - `local` (default): writes under `public/uploads/` and serves the files
  *   same-origin at `/uploads/...`. Requires a writable, persistent
  *   filesystem (single-server deploys — not serverless/ephemeral hosts).
- * - `supabase`: a public-read Supabase Storage bucket (needs
- *   SUPABASE_STORAGE_URL, SUPABASE_STORAGE_BUCKET, SUPABASE_SERVICE_ROLE_KEY).
+ * - `s3`: any S3-compatible service — AWS S3 (no endpoint), Supabase
+ *   Storage (S3 protocol), Cloudflare R2, MinIO, ...
  *
- * S3/GCS can be added later behind this same seam. Objects are only ever
- * deleted when `isOwnedStorageUrl` recognises them — external URLs (e.g.
- * placehold.co covers) are never touched.
+ * Supabase example (Storage → Settings → S3 in the dashboard gives the
+ * endpoint, region, and access keys):
+ *
+ *   STORAGE_DRIVER=s3
+ *   S3_BUCKET=freeflow-uploads
+ *   S3_REGION=<project region>
+ *   S3_ACCESS_KEY_ID=<s3 access key id>
+ *   S3_SECRET_ACCESS_KEY=<s3 secret access key>
+ *   S3_ENDPOINT=https://<project-ref>.storage.supabase.co/storage/v1/s3
+ *   S3_PUBLIC_BASE_URL=https://<project-ref>.storage.supabase.co/storage/v1/object/public/freeflow-uploads
+ *
+ * For plain AWS S3, omit S3_ENDPOINT (the public URL base is derived as
+ * `https://<bucket>.s3.<region>.amazonaws.com`). Custom endpoints require
+ * `S3_PUBLIC_BASE_URL` because public-URL shapes differ per provider. The
+ * bucket must allow public reads of cover objects (they are public by
+ * definition — pages link them without signing).
+ *
+ * Objects are only ever deleted when `isOwnedStorageUrl` recognises them —
+ * external URLs (e.g. placehold.co covers) are never touched.
  */
 
 export type StoredCover = {
@@ -27,8 +47,8 @@ export type StoredCover = {
 const LOCAL_PREFIX = "/uploads/"
 const DEFAULT_MAX_MB = 8
 
-export function storageDriver(): "local" | "supabase" {
-  return process.env.STORAGE_DRIVER === "supabase" ? "supabase" : "local"
+export function storageDriver(): "local" | "s3" {
+  return process.env.STORAGE_DRIVER === "s3" ? "s3" : "local"
 }
 
 export function uploadMaxBytes(): number {
@@ -41,21 +61,82 @@ function uploadsRoot(): string {
   return path.resolve(process.cwd(), "public", "uploads")
 }
 
-function supabaseConfig() {
-  const url = process.env.SUPABASE_STORAGE_URL?.trim().replace(/\/+$/, "")
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET?.trim()
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-  if (!url || !bucket || !serviceKey) {
-    throw new Error(
-      "Supabase storage is not configured. Set SUPABASE_STORAGE_URL, SUPABASE_STORAGE_BUCKET, and SUPABASE_SERVICE_ROLE_KEY."
-    )
-  }
-  return { url, bucket, serviceKey }
+type S3Config = {
+  bucket: string
+  region: string
+  accessKeyId: string
+  secretAccessKey: string
+  endpoint?: string
+  forcePathStyle: boolean
+  publicBaseUrl: string
 }
 
-function supabaseClient() {
-  const { url, serviceKey } = supabaseConfig()
-  return createClient(url, serviceKey, { auth: { persistSession: false } })
+function s3Config(): S3Config {
+  const bucket = process.env.S3_BUCKET?.trim()
+  const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim()
+  const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim()
+  if (!bucket || !accessKeyId || !secretAccessKey) {
+    throw new Error(
+      "S3 storage is not configured. Set S3_BUCKET, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY."
+    )
+  }
+
+  const endpoint = process.env.S3_ENDPOINT?.trim() || undefined
+  const region = process.env.S3_REGION?.trim() || "us-east-1"
+  const explicitPublic = process.env.S3_PUBLIC_BASE_URL?.trim().replace(
+    /\/+$/,
+    ""
+  )
+  let publicBaseUrl = explicitPublic
+  if (!publicBaseUrl) {
+    if (endpoint) {
+      throw new Error(
+        "S3_PUBLIC_BASE_URL is required when S3_ENDPOINT is set — the public URL shape differs per provider (e.g. https://<ref>.storage.supabase.co/storage/v1/object/public/<bucket> for Supabase)."
+      )
+    }
+    publicBaseUrl = `https://${bucket}.s3.${region}.amazonaws.com`
+  }
+
+  const pathStyleOverride =
+    process.env.S3_FORCE_PATH_STYLE?.trim().toLowerCase()
+  return {
+    bucket,
+    region,
+    accessKeyId,
+    secretAccessKey,
+    endpoint,
+    forcePathStyle:
+      pathStyleOverride === "true" ||
+      (endpoint !== undefined && pathStyleOverride !== "false"),
+    publicBaseUrl,
+  }
+}
+
+let cachedClient: { key: string; client: S3Client } | null = null
+
+function s3Client(): S3Client {
+  const config = s3Config()
+  const cacheKey = [
+    config.endpoint ?? "",
+    config.region,
+    config.bucket,
+    config.accessKeyId,
+  ].join("|")
+  if (!cachedClient || cachedClient.key !== cacheKey) {
+    cachedClient = {
+      key: cacheKey,
+      client: new S3Client({
+        region: config.region,
+        ...(config.endpoint ? { endpoint: config.endpoint } : {}),
+        forcePathStyle: config.forcePathStyle,
+        credentials: {
+          accessKeyId: config.accessKeyId,
+          secretAccessKey: config.secretAccessKey,
+        },
+      }),
+    }
+  }
+  return cachedClient.client
 }
 
 /** Store an optimized cover image; returns its public URL + object key. */
@@ -66,19 +147,19 @@ export async function putCoverImage(
 ): Promise<StoredCover> {
   const key = `covers/${companyId}/${randomUUID()}.webp`
 
-  if (storageDriver() === "supabase") {
-    const { bucket } = supabaseConfig()
-    const client = supabaseClient()
-    const { error } = await client.storage
-      .from(bucket)
-      .upload(key, data, { contentType, upsert: false })
-    if (error) {
-      throw new Error(`Supabase storage upload failed: ${error.message}`)
-    }
-    return {
-      url: client.storage.from(bucket).getPublicUrl(key).data.publicUrl,
-      key,
-    }
+  if (storageDriver() === "s3") {
+    const config = s3Config()
+    await s3Client().send(
+      new PutObjectCommand({
+        Bucket: config.bucket,
+        Key: key,
+        Body: data,
+        ContentType: contentType,
+        // Cover filenames are content-unique (uuid) — cache hard at the edge.
+        CacheControl: "public, max-age=31536000, immutable",
+      })
+    )
+    return { url: `${config.publicBaseUrl}/${key}`, key }
   }
 
   const target = path.join(uploadsRoot(), key)
@@ -87,27 +168,23 @@ export async function putCoverImage(
   return { url: `${LOCAL_PREFIX}${key}`, key }
 }
 
-/** True when a URL points at storage this app manages (never external hosts). */
-export function isOwnedStorageUrl(url: string): boolean {
-  if (url.startsWith(LOCAL_PREFIX)) return true
-  const parsed = parseSupabasePublicUrl(url)
-  return parsed !== null
-}
-
-function parseSupabasePublicUrl(
-  url: string
-): { bucket: string; key: string } | null {
-  let config: { url: string; bucket: string }
+function parseS3PublicUrl(url: string): { bucket: string; key: string } | null {
+  let config: S3Config
   try {
-    const { url: baseUrl, bucket } = supabaseConfig()
-    config = { url: baseUrl, bucket }
+    config = s3Config()
   } catch {
     return null
   }
-  const prefix = `${config.url}/storage/v1/object/public/${config.bucket}/`
+  const prefix = `${config.publicBaseUrl}/`
   if (!url.startsWith(prefix)) return null
   const key = url.slice(prefix.length)
   return key.length > 0 ? { bucket: config.bucket, key } : null
+}
+
+/** True when a URL points at storage this app manages (never external hosts). */
+export function isOwnedStorageUrl(url: string): boolean {
+  if (url.startsWith(LOCAL_PREFIX)) return true
+  return parseS3PublicUrl(url) !== null
 }
 
 /**
@@ -127,16 +204,14 @@ export async function deleteStoredObject(url: string): Promise<void> {
         if (!target.startsWith(uploadsRoot() + path.sep)) return
         await unlink(target)
       } else {
-        const parsed = parseSupabasePublicUrl(url)
+        const parsed = parseS3PublicUrl(url)
         if (!parsed) return
-        const { bucket, serviceKey } = supabaseConfig()
-        const client = createClient(
-          process.env.SUPABASE_STORAGE_URL!.trim().replace(/\/+$/, ""),
-          serviceKey,
-          { auth: { persistSession: false } }
+        await s3Client().send(
+          new DeleteObjectCommand({
+            Bucket: parsed.bucket,
+            Key: parsed.key,
+          })
         )
-        const { error } = await client.storage.from(bucket).remove([parsed.key])
-        if (error) throw new Error(error.message)
       }
       return
     } catch (error) {

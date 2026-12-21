@@ -58,15 +58,18 @@ bun run start
 | `SEED_ADMIN_PASSWORD`  | seed     | Required only when creating the seed admin                                        |
 | `SEED_ADMIN_EMAIL`     | seed     | Seed admin email (required; seed throws if unset)                                 |
 | `SEED_ADMIN_NAME`      | no       | Overrides the default seed admin name                                             |
-| `STORAGE_DRIVER`       | no       | Cover image storage: `local` (default, `public/uploads` on disk) or `supabase`    |
-| `UPLOAD_MAX_MB`        | no       | Max cover upload size in MB (default 8)                                           |
-| `SUPABASE_STORAGE_URL` | supabase | Supabase project URL (only when `STORAGE_DRIVER=supabase`)                        |
-| `SUPABASE_STORAGE_BUCKET` | supabase | Public-read Storage bucket for covers                                          |
-| `SUPABASE_SERVICE_ROLE_KEY` | supabase | Server-only key for Storage uploads                                          |
+| `STORAGE_DRIVER`       | no       | Cover image storage: `local` (default, `public/uploads` on disk) or `s3`           |
+| `UPLOAD_MAX_MB`        | no       | Max cover upload size in MB (default 8)                                            |
+| `S3_BUCKET`            | s3       | Bucket name (must allow public reads of covers)                                     |
+| `S3_REGION`            | s3       | Region (default `us-east-1`; Supabase shows the project region)                     |
+| `S3_ACCESS_KEY_ID`     | s3       | Server-only access key                                                               |
+| `S3_SECRET_ACCESS_KEY` | s3       | Server-only secret key                                                               |
+| `S3_ENDPOINT`          | s3       | Set for S3-compatible providers (Supabase/R2/MinIO); omit for AWS S3                |
+| `S3_PUBLIC_BASE_URL`   | s3       | Public cover URL base; required with `S3_ENDPOINT`, else derived for AWS            |
 
 `.env*` files are gitignored — never commit secrets.
 
-Cover image uploads (posts + offerings) are cropped to 16:9 and converted to WebP server-side (sharp), then stored via `STORAGE_DRIVER`: the default `local` driver writes to `public/uploads/` (gitignored; needs a writable, persistent filesystem — single-server deploys), or use a public-read Supabase Storage bucket. Deleting/replacing a post or offering deletes its stored cover so no images are orphaned.
+Cover image uploads (posts + offerings) are cropped to 16:9 and converted to WebP server-side (sharp), then stored via `STORAGE_DRIVER`: the default `local` driver writes to `public/uploads/` (gitignored; needs a writable, persistent filesystem — single-server deploys), or `s3` stores in any S3-compatible service — **Supabase Storage works through its S3 protocol** (endpoint, region, and access keys from Dashboard → Storage → Settings → S3; see `.env.example`), as do Cloudflare R2 and MinIO. Deleting/replacing a post or offering deletes its stored cover so no images are orphaned.
 
 ## Commands
 

@@ -10,6 +10,7 @@ import { PostViewTracker } from "@/components/post-view-tracker"
 import { ArticleJsonLd } from "@/components/seo/article-json-ld"
 import { companyDisplayName, resolveCompanyBlog } from "@/lib/company-blog"
 import { sanitizeRichText } from "@/lib/content"
+import { coverGradient, socialCoverUrl } from "@/lib/cover-palette"
 import { getPostAuthorName } from "@/lib/post-author"
 import {
   DEFAULT_COMPANY_SLUG,
@@ -71,7 +72,12 @@ export async function generateMetadata({
           alt: post.coverImageAlt || post.title,
         },
       ]
-    : []
+    : [
+        {
+          url: socialCoverUrl("post", post.id, post.updatedAt),
+          alt: post.title,
+        },
+      ]
   const isPublic = company.blogVisibility === "PUBLIC"
 
   return {
@@ -131,7 +137,7 @@ export default async function CompanyPostPage({ params }: PageProps) {
     "@type": "BlogPosting",
     headline: post.title,
     description,
-    image: articleImage ? [articleImage] : [],
+    image: [articleImage ?? socialCoverUrl("post", post.id, post.updatedAt)],
     datePublished: post.publishedAt?.toISOString(),
     dateModified: post.updatedAt.toISOString(),
     author: { "@type": "Person", name: authorName },
@@ -166,11 +172,22 @@ export default async function CompanyPostPage({ params }: PageProps) {
               className="object-cover"
             />
           </div>
-        ) : null}
+        ) : (
+          <div
+            className="relative flex aspect-video w-full items-end overflow-hidden rounded-xl p-6 md:p-10"
+            style={{ background: coverGradient(`${post.title}:${post.id}`) }}
+          >
+            <h1 className="text-2xl font-semibold tracking-tight text-balance text-white md:text-4xl">
+              {post.title}
+            </h1>
+          </div>
+        )}
         <div className="flex flex-col gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-            {post.title}
-          </h1>
+          {post.coverImage ? (
+            <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+              {post.title}
+            </h1>
+          ) : null}
           <p className="text-muted-foreground">{post.excerpt}</p>
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm text-muted-foreground">

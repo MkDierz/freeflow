@@ -13,6 +13,7 @@ import {
   resolveCompanyStore,
   storeDisplayName,
 } from "@/lib/commerce/queries"
+import { coverGradient, socialCoverUrl } from "@/lib/cover-palette"
 import { formatMoney } from "@/lib/finance/money"
 import { ArticleJsonLd } from "@/components/seo/article-json-ld"
 import { absoluteUrl, getSiteUrl } from "@/lib/site"
@@ -46,9 +47,13 @@ export async function generateMetadata({
       title: offering.title,
       description: offering.summary,
       type: "website",
-      images: offering.coverImage
-        ? [{ url: absoluteUrl(offering.coverImage) }]
-        : undefined,
+      images: [
+        {
+          url: offering.coverImage
+            ? absoluteUrl(offering.coverImage)
+            : socialCoverUrl("offering", offering.id, offering.updatedAt),
+        },
+      ],
     },
   }
 }
@@ -64,12 +69,16 @@ export default async function OfferingPage({ params }: PageProps) {
   const displayName = storeDisplayName(store)
   const priceLabel = formatMoney(offering.price, offering.currency)
   const canonical = `${getSiteUrl()}/company/${store.slug}/shop/${offering.slug}`
+  const coverUrl = offering.coverImage
+    ? absoluteUrl(offering.coverImage)
+    : socialCoverUrl("offering", offering.id, offering.updatedAt)
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": offering.type === "SERVICE" ? "Service" : "Product",
     name: offering.title,
     description: offering.summary,
     url: canonical,
+    image: [coverUrl],
     offers: {
       "@type": "Offer",
       priceCurrency: offering.currency.code,
@@ -97,7 +106,15 @@ export default async function OfferingPage({ params }: PageProps) {
           alt={offering.coverImageAlt ?? ""}
           className="aspect-video w-full rounded-xl object-cover"
         />
-      ) : null}
+      ) : (
+        <div
+          aria-hidden="true"
+          className="aspect-video w-full rounded-xl"
+          style={{
+            background: coverGradient(`${offering.title}:${offering.id}`),
+          }}
+        />
+      )}
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">

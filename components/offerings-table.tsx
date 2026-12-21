@@ -147,7 +147,13 @@ export function OfferingsTable({
       id: "actions",
       header: "Actions",
       align: "end",
-      cell: (row) => <OfferingStatusActions id={row.id} status={row.status} />,
+      cell: (row) => (
+        <OfferingStatusActions
+          id={row.id}
+          status={row.status}
+          orderCount={row.orderCount}
+        />
+      ),
     },
   ]
 

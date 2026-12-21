@@ -1,6 +1,7 @@
 "use server"
 
 import {
+  deleteOffering,
   setOfferingStatus,
   updateCommerceSettings,
   upsertOffering,
@@ -35,6 +36,10 @@ export async function setOfferingStatusAction(
   status: "PUBLISHED" | "DRAFT" | "ARCHIVED"
 ): Promise<ActionResult> {
   return setOfferingStatus(id, status)
+}
+
+export async function deleteOfferingAction(id: string): Promise<ActionResult> {
+  return deleteOffering(id)
 }
 
 export async function updateCommerceSettingsAction(

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache"
 
 import { requireWriterFeature } from "@/lib/auth-session"
 import { prisma } from "@/lib/db"
+import { deleteStoredObject } from "@/lib/storage"
 import { slugify } from "@/lib/content"
 import { normalizePostInput, postInputSchema } from "@/lib/validations/post"
 
@@ -235,6 +236,12 @@ export async function updatePost(
       })
     })
 
+    // A replaced/removed uploaded cover: drop the old object after the DB
+    // commit (storage failures only log, never break the post).
+    if (current.coverImage && current.coverImage !== parsed.coverImage) {
+      await deleteStoredObject(current.coverImage)
+    }
+
     revalidatePostPaths(session.tenant.company.slug, current.slug, updated.slug)
     return { ok: true, id, slug: updated.slug }
   } catch {
@@ -249,11 +256,14 @@ export async function deletePost(id: string): Promise<ActionResult> {
   try {
     const current = await prisma.post.findFirst({
       where: { id, companyId: session.companyId },
-      select: { id: true, slug: true },
+      select: { id: true, slug: true, coverImage: true },
     })
     if (!current) return safeError("Post not found.")
 
     await prisma.post.delete({ where: { id } })
+    // DB row is gone; best-effort remove the stored cover so uploads are
+    // never orphaned (external URLs are ignored by deleteStoredObject).
+    await deleteStoredObject(current.coverImage ?? "")
     revalidatePostPaths(session.tenant.company.slug, current.slug, null)
     return { ok: true, id }
   } catch {

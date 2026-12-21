@@ -6,6 +6,7 @@ import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
 import { upsertOfferingAction } from "@/lib/actions/commerce"
 import { slugify } from "@/lib/content"
+import { UploadCoverButton } from "@/components/upload-cover-button"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -374,14 +375,21 @@ export function OfferingForm({
         </Field>
         <div className="grid gap-4 md:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="offering-cover">Cover image URL</FieldLabel>
-            <Input
-              id="offering-cover"
-              value={coverImage}
-              onChange={(e) => setCoverImage(e.target.value)}
-              disabled={isPending}
-              placeholder="https://…"
-            />
+            <FieldLabel htmlFor="offering-cover">Cover image</FieldLabel>
+            <div className="flex flex-wrap items-start gap-2">
+              <Input
+                id="offering-cover"
+                value={coverImage}
+                onChange={(e) => setCoverImage(e.target.value)}
+                disabled={isPending}
+                placeholder="https://…"
+                className="min-w-0 flex-1"
+              />
+              <UploadCoverButton
+                domain="offerings"
+                onUploaded={setCoverImage}
+              />
+            </div>
             {err("coverImage")}
           </Field>
           <Field>

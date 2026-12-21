@@ -15,7 +15,7 @@ import {
 } from "@/lib/commerce/queries"
 import { formatMoney } from "@/lib/finance/money"
 import { ArticleJsonLd } from "@/components/seo/article-json-ld"
-import { getSiteUrl } from "@/lib/site"
+import { absoluteUrl, getSiteUrl } from "@/lib/site"
 
 type PageProps = {
   params: Promise<{ slug: string; offeringSlug: string }>
@@ -46,7 +46,9 @@ export async function generateMetadata({
       title: offering.title,
       description: offering.summary,
       type: "website",
-      images: offering.coverImage ? [{ url: offering.coverImage }] : undefined,
+      images: offering.coverImage
+        ? [{ url: absoluteUrl(offering.coverImage) }]
+        : undefined,
     },
   }
 }

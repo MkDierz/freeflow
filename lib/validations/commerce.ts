@@ -11,7 +11,20 @@ const optionalText = (max: number) =>
     .nullable()
     .transform((value) => (value ? value : null))
 
-const optionalUrl = z
+/** App-relative upload paths from the local storage driver (`/uploads/...`). */
+function isUploadAssetPath(value: string) {
+  return (
+    value.startsWith("/uploads/") &&
+    !value.includes("..") &&
+    /^\/uploads\/[\w./-]+$/.test(value)
+  )
+}
+
+/**
+ * Asset URLs for uploaded covers: absolute http(s) OR app-relative
+ * `/uploads/...` paths produced by the local storage driver.
+ */
+const optionalAssetUrl = z
   .string()
   .trim()
   .max(1000)
@@ -19,8 +32,11 @@ const optionalUrl = z
   .nullable()
   .transform((value) => (value ? value : null))
   .refine(
-    (value) => value === null || /^https?:\/\/\S+$/.test(value),
-    "Enter an absolute http(s) URL"
+    (value) =>
+      value === null ||
+      /^https?:\/\/\S+$/.test(value) ||
+      isUploadAssetPath(value),
+    "Enter an absolute http(s) URL or an uploaded /uploads path"
   )
 
 export const workflowStepInputSchema = z.object({
@@ -71,7 +87,7 @@ export const offeringInputSchema = z.object({
   type: z.enum(["PRODUCT", "SERVICE", "BUNDLE"]),
   summary: z.string().trim().min(1, "Summary is required").max(500),
   description: z.string().trim().min(1, "Description is required").max(20000),
-  coverImage: optionalUrl,
+  coverImage: optionalAssetUrl,
   coverImageAlt: optionalText(300),
   // Money crosses the boundary as a string at the currency's scale.
   price: z.string().trim().min(1, "Price is required"),

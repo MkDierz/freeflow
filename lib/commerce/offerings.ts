@@ -7,6 +7,7 @@ import { FinanceError } from "@/lib/finance/errors"
 import { assertPositive, assertScale, parseMoney } from "@/lib/finance/money"
 import { CommerceError } from "@/lib/commerce/errors"
 import { validateWorkflowGraph } from "@/lib/commerce/workflow"
+import { deleteStoredObject } from "@/lib/storage"
 import type { ActionResult } from "@/lib/posts"
 import {
   commerceSettingsInputSchema,
@@ -195,13 +196,15 @@ export async function upsertOffering(
     )
     const status = parsed.intent
 
+    let previousCover: string | null = null
     const saved = await prisma.$transaction(async (tx) => {
       const existing = offeringId
         ? await tx.offering.findFirst({
             where: { id: offeringId, companyId },
-            select: { id: true, publishedAt: true },
+            select: { id: true, publishedAt: true, coverImage: true },
           })
         : null
+      previousCover = existing?.coverImage ?? null
       if (offeringId && !existing) {
         throw new CommerceError("Offering not found.")
       }
@@ -302,12 +305,70 @@ export async function upsertOffering(
       return offering
     })
 
+    // A replaced/removed uploaded cover: drop the old object after the DB
+    // commit (storage failures only log, never break the offering).
+    if (previousCover && previousCover !== parsed.coverImage) {
+      await deleteStoredObject(previousCover)
+    }
+
     const company = await prisma.company.findUnique({
       where: { id: companyId },
       select: { slug: true },
     })
     revalidateOfferingPaths(company?.slug)
     return { ok: true, id: saved.id, slug: saved.slug }
+  } catch (error) {
+    return validationError(error)
+  }
+}
+
+/**
+ * Delete an offering. Offerings referenced by orders or bundles are blocked
+ * (DB foreign keys also Restrict these) — archive those instead. The stored
+ * cover image is removed after the DB delete so uploads are never orphaned.
+ */
+export async function deleteOffering(id: string): Promise<ActionResult> {
+  const session = await requireCommerceFeature("offerings")
+  if (!id || typeof id !== "string") {
+    return validationError(new CommerceError("Missing offering id."))
+  }
+
+  try {
+    const existing = await prisma.offering.findFirst({
+      where: { id, companyId: session.companyId },
+      select: {
+        id: true,
+        coverImage: true,
+        _count: { select: { orders: true, bundledIn: true } },
+      },
+    })
+    if (!existing) {
+      return validationError(new CommerceError("Offering not found."))
+    }
+    if (existing._count.orders > 0) {
+      return validationError(
+        new CommerceError(
+          "Offerings with orders can only be archived — order history must be preserved."
+        )
+      )
+    }
+    if (existing._count.bundledIn > 0) {
+      return validationError(
+        new CommerceError(
+          "This offering is a component of a bundle. Remove it from the bundle first."
+        )
+      )
+    }
+
+    await prisma.offering.delete({ where: { id: existing.id } })
+    await deleteStoredObject(existing.coverImage ?? "")
+
+    const company = await prisma.company.findUnique({
+      where: { id: session.companyId },
+      select: { slug: true },
+    })
+    revalidateOfferingPaths(company?.slug)
+    return { ok: true, id: existing.id }
   } catch (error) {
     return validationError(error)
   }

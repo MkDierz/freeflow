@@ -69,7 +69,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 - **Filters**: search, status (all/published/draft), **multi-select Tag** (AND), **Owner** (company admins only). All posts/tags are scoped to the active company; writers manage the company's posts (not only their own).
 - **Create/edit form** (`/admin/posts/new`, `/[id]/edit`):
   - Title with auto-generated editable slug preview; excerpt; Tiptap rich-text editor (headings H2/H3, bold, italic, lists, links, blockquote, code).
-  - Metadata card: Published switch, No-index switch, comma-separated shared tags, cover image URL + alt (required with image), author shown read-only from profile.
+  - Metadata card: Published switch, No-index switch, comma-separated shared tags, cover image (URL **or upload** — uploads are server-cropped to 16:9 and converted to WebP) + alt (required with image), author shown read-only from profile.
   - SEO overrides accordion: SEO title (60-char counter), SEO description (160-char counter), canonical URL.
   - Validation errors per field, pending/saved states; edit page shows lifetime view-count badge, **View public** button for published posts, and a per-post daily views/uniques chart (7/30/90 days).
 - **Rules**: slug uniquified automatically **within the company**; HTML sanitized on save (links http/https/mailto only); `publishedAt` set on first publish only; `updatedAt` changes only on real edits (no-op saves don't touch it, views never do); create/update/delete revalidate public + company blog + sitemap paths. Any member with the `posts` feature manages the company's posts (author byline still derives from the post author); cross-company IDs return not-found (enforced server-side on reads and mutations).

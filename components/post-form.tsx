@@ -10,6 +10,7 @@ import { updatePostForm } from "@/lib/actions/posts"
 import type { ActionResult } from "@/lib/posts"
 import { slugify } from "@/lib/content"
 import { RichTextEditor } from "@/components/rich-text-editor"
+import { UploadCoverButton } from "@/components/upload-cover-button"
 import {
   Accordion,
   AccordionContent,
@@ -246,22 +247,33 @@ export function PostForm({
                   </FieldDescription>
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="coverImage">Cover image URL</FieldLabel>
-                  <Input
-                    id="coverImage"
-                    name="coverImage"
-                    type="url"
-                    value={coverImage}
-                    onChange={(event) =>
-                      setCoverImage(event.currentTarget.value)
-                    }
-                    aria-invalid={!!fieldErrors(state, "coverImage")}
-                  />
+                  <FieldLabel htmlFor="coverImage">Cover image</FieldLabel>
+                  <div className="flex flex-wrap items-start gap-2">
+                    <Input
+                      id="coverImage"
+                      name="coverImage"
+                      type="url"
+                      value={coverImage}
+                      onChange={(event) =>
+                        setCoverImage(event.currentTarget.value)
+                      }
+                      aria-invalid={!!fieldErrors(state, "coverImage")}
+                      className="min-w-0 flex-1"
+                    />
+                    <UploadCoverButton
+                      domain="posts"
+                      onUploaded={setCoverImage}
+                    />
+                  </div>
                   {fieldErrors(state, "coverImage") ? (
                     <FieldDescription>
                       {fieldErrors(state, "coverImage")}
                     </FieldDescription>
                   ) : null}
+                  <FieldDescription>
+                    Paste a URL or upload an image — uploads are cropped to 16:9
+                    and saved as optimized WebP.
+                  </FieldDescription>
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="coverImageAlt">

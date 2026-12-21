@@ -27,6 +27,31 @@ function isSafeUrl(value: string) {
   }
 }
 
+/** App-relative upload paths from the local storage driver (`/uploads/...`). */
+function isUploadAssetPath(value: string) {
+  return (
+    value.startsWith("/uploads/") &&
+    !value.includes("..") &&
+    /^\/uploads\/[\w./-]+$/.test(value)
+  )
+}
+
+/**
+ * Asset URLs for uploaded covers: absolute http(s) OR app-relative
+ * `/uploads/...` paths produced by the local storage driver.
+ */
+const optionalAssetUrl = z
+  .string()
+  .trim()
+  .optional()
+  .nullable()
+  .or(z.literal(""))
+  .transform((value) => (value ? value : null))
+  .refine(
+    (value) => value === null || isSafeUrl(value) || isUploadAssetPath(value),
+    "Enter a valid URL"
+  )
+
 const tagList = z
   .union([z.array(z.string()), z.string()])
   .optional()
@@ -63,7 +88,7 @@ export const postInputSchema = z
     noIndex: z.boolean().default(false),
     seoTitle: optionalString.pipe(z.string().max(60).nullable()),
     seoDescription: optionalString.pipe(z.string().max(160).nullable()),
-    coverImage: optionalUrl,
+    coverImage: optionalAssetUrl,
     coverImageAlt: optionalString,
     canonicalUrl: optionalUrl,
     sanitizeContent: z.boolean().optional(),

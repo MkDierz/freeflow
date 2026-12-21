@@ -16,7 +16,7 @@ import {
   getPublishedPostBySlug,
   getPublishedPostSlugs,
 } from "@/lib/public-posts"
-import { getSiteUrl } from "@/lib/site"
+import { absoluteUrl, getSiteUrl } from "@/lib/site"
 
 type PageProps = { params: Promise<{ slug: string }> }
 
@@ -59,7 +59,12 @@ export async function generateMetadata({
   const tags = post.tags.map((item) => item.tag.name)
   const authorName = getPostAuthorName(post)
   const images = post.coverImage
-    ? [{ url: post.coverImage, alt: post.coverImageAlt || post.title }]
+    ? [
+        {
+          url: absoluteUrl(post.coverImage),
+          alt: post.coverImageAlt || post.title,
+        },
+      ]
     : []
 
   return {

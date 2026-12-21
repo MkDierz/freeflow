@@ -58,8 +58,15 @@ bun run start
 | `SEED_ADMIN_PASSWORD`  | seed     | Required only when creating the seed admin                                        |
 | `SEED_ADMIN_EMAIL`     | seed     | Seed admin email (required; seed throws if unset)                                 |
 | `SEED_ADMIN_NAME`      | no       | Overrides the default seed admin name                                             |
+| `STORAGE_DRIVER`       | no       | Cover image storage: `local` (default, `public/uploads` on disk) or `supabase`    |
+| `UPLOAD_MAX_MB`        | no       | Max cover upload size in MB (default 8)                                           |
+| `SUPABASE_STORAGE_URL` | supabase | Supabase project URL (only when `STORAGE_DRIVER=supabase`)                        |
+| `SUPABASE_STORAGE_BUCKET` | supabase | Public-read Storage bucket for covers                                          |
+| `SUPABASE_SERVICE_ROLE_KEY` | supabase | Server-only key for Storage uploads                                          |
 
 `.env*` files are gitignored — never commit secrets.
+
+Cover image uploads (posts + offerings) are cropped to 16:9 and converted to WebP server-side (sharp), then stored via `STORAGE_DRIVER`: the default `local` driver writes to `public/uploads/` (gitignored; needs a writable, persistent filesystem — single-server deploys), or use a public-read Supabase Storage bucket. Deleting/replacing a post or offering deletes its stored cover so no images are orphaned.
 
 ## Commands
 

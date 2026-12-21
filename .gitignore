@@ -15,6 +15,9 @@
 /.next/
 /out/
 
+# uploaded assets (local storage driver)
+/public/uploads/
+
 # production
 /build
 

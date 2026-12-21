@@ -77,9 +77,15 @@ export async function getWorkflowTemplates(): Promise<
   }))
 }
 
+export type WorkflowTemplateOption = {
+  id: string
+  name: string
+  stepCount: number
+}
+
 /** Lightweight options for the offering form picker. */
 export async function getWorkflowTemplateOptions(): Promise<
-  Array<{ id: string; name: string; stepCount: number }>
+  WorkflowTemplateOption[]
 > {
   const session = await requireCommerceFeature("offerings")
   const rows = await prisma.workflowTemplate.findMany({

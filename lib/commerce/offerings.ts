@@ -117,8 +117,20 @@ export async function upsertOffering(
       )
     }
 
-    // Workflow graph: drafts may be partial, publishing must be complete.
-    if (parsed.intent === "PUBLISHED") {
+    // Workflow graph: a linked template is the live graph (validated on
+    // template save); custom graphs follow the draft/publish rules below.
+    if (parsed.workflowTemplateId) {
+      const template = await prisma.workflowTemplate.findFirst({
+        where: { id: parsed.workflowTemplateId, companyId },
+        select: { id: true },
+      })
+      if (!template) {
+        throw new CommerceError(
+          "Workflow template not found.",
+          "workflowTemplateId"
+        )
+      }
+    } else if (parsed.intent === "PUBLISHED") {
       validateWorkflowGraph(parsed.workflowSteps, parsed.workflowTransitions, {
         requireWorkflow: true,
       })
@@ -231,6 +243,7 @@ export async function upsertOffering(
         isFeatured: parsed.isFeatured,
         sortOrder: parsed.sortOrder,
         publishedAt,
+        workflowTemplateId: parsed.workflowTemplateId,
         updatedByMembershipId: session.membershipId,
       }
 
@@ -260,14 +273,22 @@ export async function upsertOffering(
       }
 
       // Replace workflow definitions (orders keep their own snapshots).
+      // A linked template clears any custom definitions — the template is
+      // the live graph and orders snapshot it at creation.
       await tx.workflowTransitionDefinition.deleteMany({
         where: { offeringId: offering.id },
       })
       await tx.workflowStepDefinition.deleteMany({
         where: { offeringId: offering.id },
       })
+      const workflowStepsToWrite = parsed.workflowTemplateId
+        ? []
+        : parsed.workflowSteps
+      const workflowTransitionsToWrite = parsed.workflowTemplateId
+        ? []
+        : parsed.workflowTransitions
       const idByKey = new Map<string, string>()
-      for (const [index, step] of parsed.workflowSteps.entries()) {
+      for (const [index, step] of workflowStepsToWrite.entries()) {
         const createdStep = await tx.workflowStepDefinition.create({
           data: {
             offeringId: offering.id,
@@ -286,7 +307,7 @@ export async function upsertOffering(
         })
         idByKey.set(step.key, createdStep.id)
       }
-      for (const [index, t] of parsed.workflowTransitions.entries()) {
+      for (const [index, t] of workflowTransitionsToWrite.entries()) {
         const fromId = idByKey.get(t.fromKey)
         if (!fromId) continue
         await tx.workflowTransitionDefinition.create({

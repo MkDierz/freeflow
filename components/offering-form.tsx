@@ -1,10 +1,13 @@
 "use client"
 
 import { useMemo, useState, useTransition } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import { upsertOfferingAction } from "@/lib/actions/commerce"
+import { loadWorkflowTemplateGraphAction } from "@/lib/actions/workflows"
 import { slugify } from "@/lib/content"
+import type { WorkflowTemplateOption } from "@/lib/commerce/workflow-templates"
 import { UploadCoverButton } from "@/components/upload-cover-button"
 import {
   WorkflowBuilder,
@@ -36,6 +39,7 @@ export type OfferingFormInitial = {
   isFeatured: boolean
   sortOrder: number
   componentIds: string[]
+  workflowTemplateId: string | null
   steps: Array<{
     key: string
     name: string
@@ -77,10 +81,12 @@ export function OfferingForm({
   initial,
   currencies,
   componentOptions,
+  templates,
 }: {
   initial?: OfferingFormInitial | null
   currencies: OfferingCurrencyOption[]
   componentOptions: ComponentOption[]
+  templates: WorkflowTemplateOption[]
 }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -124,13 +130,38 @@ export function OfferingForm({
   const [transitions, setTransitions] = useState<WorkflowBuilderTransition[]>(
     initial?.transitions ?? []
   )
+  const [workflowMode, setWorkflowMode] = useState<"custom" | "template">(
+    initial?.workflowTemplateId ? "template" : "custom"
+  )
+  const [templateId, setTemplateId] = useState(
+    initial?.workflowTemplateId ?? ""
+  )
 
   const currency = useMemo(
     () => currencies.find((c) => c.id === currencyId),
     [currencies, currencyId]
   )
 
+  function copyTemplateToCustom() {
+    if (!templateId) return
+    setError(null)
+    startTransition(async () => {
+      const graph = await loadWorkflowTemplateGraphAction(templateId)
+      if (!graph) {
+        setError("Workflow template not found.")
+        return
+      }
+      setSteps(graph.steps.map(toBuilderStep))
+      setTransitions(graph.transitions)
+      setWorkflowMode("custom")
+    })
+  }
+
   function submit(intent: "DRAFT" | "PUBLISHED" | "ARCHIVED") {
+    if (workflowMode === "template" && !templateId) {
+      setError("Choose a workflow template, or switch to a custom workflow.")
+      return
+    }
     setError(null)
     setFieldErrors({})
     setSaved(false)
@@ -152,27 +183,35 @@ export function OfferingForm({
           isFeatured,
           sortOrder: Number(sortOrder) || 0,
           componentIds: type === "BUNDLE" ? componentIds : [],
-          workflowSteps: steps.map((s) => ({
-            key: s.key,
-            name: s.name,
-            instructions: s.instructions,
-            actorType: s.actorType,
-            clientVisible: s.clientVisible,
-            isStart: s.isStart,
-            isTerminal: false,
-            requiresPayment: s.requiresPayment,
-            estimatedDurationMinutes:
-              s.estimatedMinutes.trim() === ""
-                ? null
-                : Number(s.estimatedMinutes),
-          })),
-          workflowTransitions: transitions.map((t) => ({
-            fromKey: t.fromKey,
-            toKey: t.toKey,
-            label: t.label,
-            kind: t.kind,
-            requiresNote: t.requiresNote,
-          })),
+          workflowTemplateId:
+            workflowMode === "template" ? templateId || null : null,
+          workflowSteps:
+            workflowMode === "template"
+              ? []
+              : steps.map((s) => ({
+                  key: s.key,
+                  name: s.name,
+                  instructions: s.instructions,
+                  actorType: s.actorType,
+                  clientVisible: s.clientVisible,
+                  isStart: s.isStart,
+                  isTerminal: false,
+                  requiresPayment: s.requiresPayment,
+                  estimatedDurationMinutes:
+                    s.estimatedMinutes.trim() === ""
+                      ? null
+                      : Number(s.estimatedMinutes),
+                })),
+          workflowTransitions:
+            workflowMode === "template"
+              ? []
+              : transitions.map((t) => ({
+                  fromKey: t.fromKey,
+                  toKey: t.toKey,
+                  label: t.label,
+                  kind: t.kind,
+                  requiresNote: t.requiresNote,
+                })),
           intent,
         },
         initial?.id
@@ -458,23 +497,102 @@ export function OfferingForm({
           <CardTitle>Workflow</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <p className="text-sm text-muted-foreground">
-            Steps run in order on each order. Add transitions to loop back —
-            e.g. a client-review <em>Decline</em> transition pointing at the
-            Design step, or Bug fixing → Testing. Orders keep a snapshot of this
-            workflow, so edits only affect new orders.
-          </p>
-          <WorkflowBuilder
-            steps={steps}
-            transitions={transitions}
-            onChange={(nextSteps, nextTransitions) => {
-              setSteps(nextSteps)
-              setTransitions(nextTransitions)
-            }}
-            disabled={isPending}
-            stepsError={fieldErrors.workflowSteps}
-            transitionsError={fieldErrors.workflowTransitions}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={workflowMode === "custom" ? "default" : "outline"}
+              disabled={isPending}
+              onClick={() => setWorkflowMode("custom")}
+            >
+              Custom workflow
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={workflowMode === "template" ? "default" : "outline"}
+              disabled={isPending}
+              onClick={() => setWorkflowMode("template")}
+            >
+              Use a template
+            </Button>
+          </div>
+          {workflowMode === "template" ? (
+            templates.length ? (
+              <div className="flex flex-col gap-3">
+                <Field>
+                  <FieldLabel htmlFor="offering-workflow-template">
+                    Workflow template
+                  </FieldLabel>
+                  <select
+                    id="offering-workflow-template"
+                    className={selectClass}
+                    value={templateId}
+                    onChange={(e) => setTemplateId(e.target.value)}
+                    disabled={isPending}
+                  >
+                    <option value="">Choose a template…</option>
+                    {templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.stepCount}{" "}
+                        {t.stepCount === 1 ? "step" : "steps"})
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                {err("workflowTemplateId")}
+                <p className="text-sm text-muted-foreground">
+                  Orders from this offering run the template&apos;s steps.
+                  Template edits apply here too — orders keep their own
+                  snapshot.
+                </p>
+                {templateId ? (
+                  <div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isPending}
+                      onClick={copyTemplateToCustom}
+                    >
+                      Copy template to custom
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No workflow templates yet. Create one under{" "}
+                <Link
+                  href="/admin/workflows/new"
+                  className="font-medium hover:underline"
+                >
+                  Workflows
+                </Link>
+                , or switch to a custom workflow.
+              </p>
+            )
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Steps run in order on each order. Add transitions to loop back —
+                e.g. a client-review <em>Decline</em> transition pointing at the
+                Design step, or Bug fixing → Testing. Orders keep a snapshot of
+                this workflow, so edits only affect new orders.
+              </p>
+              <WorkflowBuilder
+                steps={steps}
+                transitions={transitions}
+                onChange={(nextSteps, nextTransitions) => {
+                  setSteps(nextSteps)
+                  setTransitions(nextTransitions)
+                }}
+                disabled={isPending}
+                stepsError={fieldErrors.workflowSteps}
+                transitionsError={fieldErrors.workflowTransitions}
+              />
+            </>
+          )}
         </CardContent>
       </Card>
 

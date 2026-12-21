@@ -13,6 +13,7 @@ import {
   activateStartStep,
   addDays,
   instantiateOrderWorkflow,
+  resolveOfferingWorkflowGraph,
 } from "@/lib/commerce/workflow"
 import { FinanceError } from "@/lib/finance/errors"
 import {
@@ -198,11 +199,15 @@ async function createOrderCore(
     })
   }
 
+  // Live template link wins over the offering's own definitions; orders
+  // always snapshot the graph at creation.
+  const graph = await resolveOfferingWorkflowGraph(offering)
   await instantiateOrderWorkflow(
     tx,
     order.id,
-    offering.workflowSteps,
-    offering.workflowTransitions
+    graph.steps,
+    graph.transitions,
+    graph.templateDerived
   )
   return order.id
 }

@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client"
 
 import { CommerceError } from "@/lib/commerce/errors"
+import { prisma } from "@/lib/db"
 import type { OfferingInput } from "@/lib/validations/commerce"
 
 type Tx = Prisma.TransactionClient
@@ -109,7 +110,7 @@ export function validateWorkflowGraph(
   }
 }
 
-type DefinitionStep = {
+export type DefinitionStep = {
   id: string
   key: string
   name: string
@@ -123,13 +124,86 @@ type DefinitionStep = {
   sortOrder: number
 }
 
-type DefinitionTransition = {
+export type DefinitionTransition = {
   fromStepId: string
   toStepId: string | null
   label: string
   kind: string
   requiresNote: boolean
   sortOrder: number
+}
+
+export type ResolvedWorkflowGraph = {
+  steps: DefinitionStep[]
+  transitions: DefinitionTransition[]
+  /**
+   * True when the graph came from a linked template. Order snapshots then
+   * leave `sourceStepId` null — that FK points at per-offering definition
+   * rows only; the snapshot rows are the independent copy either way.
+   */
+  templateDerived: boolean
+}
+
+/**
+ * Effective workflow graph for order creation: the live template when the
+ * offering is linked to one, otherwise the offering's own definitions.
+ * Template rows are mapped into the definition shape so snapshot code is
+ * unchanged.
+ */
+export async function resolveOfferingWorkflowGraph(offering: {
+  workflowTemplateId: string | null
+  workflowSteps: DefinitionStep[]
+  workflowTransitions: DefinitionTransition[]
+}): Promise<ResolvedWorkflowGraph> {
+  if (!offering.workflowTemplateId) {
+    return {
+      steps: offering.workflowSteps,
+      transitions: offering.workflowTransitions,
+      templateDerived: false,
+    }
+  }
+
+  const template = await prisma.workflowTemplate.findFirst({
+    where: { id: offering.workflowTemplateId },
+    include: {
+      steps: { orderBy: { sortOrder: "asc" } },
+      transitions: { orderBy: { sortOrder: "asc" } },
+    },
+  })
+  if (!template) {
+    // The Restrict FK makes this unreachable in practice; fall back to the
+    // offering's own (possibly empty) definitions.
+    return {
+      steps: offering.workflowSteps,
+      transitions: offering.workflowTransitions,
+      templateDerived: false,
+    }
+  }
+
+  return {
+    steps: template.steps.map((step) => ({
+      id: step.id,
+      key: step.key,
+      name: step.name,
+      instructions: step.instructions,
+      actorType: step.actorType,
+      clientVisible: step.clientVisible,
+      isStart: step.isStart,
+      isTerminal: step.isTerminal,
+      requiresPayment: step.requiresPayment,
+      estimatedDurationMinutes: step.estimatedDurationMinutes,
+      sortOrder: step.sortOrder,
+    })),
+    transitions: template.transitions.map((transition) => ({
+      fromStepId: transition.fromStepId,
+      toStepId: transition.toStepId,
+      label: transition.label,
+      kind: transition.kind,
+      requiresNote: transition.requiresNote,
+      sortOrder: transition.sortOrder,
+    })),
+    templateDerived: true,
+  }
 }
 
 /**
@@ -140,7 +214,8 @@ export async function instantiateOrderWorkflow(
   tx: Tx,
   orderId: string,
   steps: DefinitionStep[],
-  transitions: DefinitionTransition[]
+  transitions: DefinitionTransition[],
+  templateDerived = false
 ) {
   const idByDefinitionId = new Map<string, string>()
   const created: Array<{ id: string; isStart: boolean }> = []
@@ -149,7 +224,9 @@ export async function instantiateOrderWorkflow(
     const row = await tx.orderWorkflowStep.create({
       data: {
         orderId,
-        sourceStepId: step.id,
+        // Template-derived steps have no per-offering definition row to
+        // reference (sourceStepId FK targets definition rows only).
+        sourceStepId: templateDerived ? null : step.id,
         key: step.key,
         name: step.name,
         instructions: step.instructions,

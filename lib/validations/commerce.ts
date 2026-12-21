@@ -105,6 +105,15 @@ export const offeringInputSchema = z.object({
     .array(workflowTransitionInputSchema)
     .max(200)
     .default([]),
+  // Live workflow template link (company-validated server-side); when set,
+  // the offering runs the template graph instead of its own definitions.
+  workflowTemplateId: z
+    .string()
+    .trim()
+    .max(80)
+    .nullable()
+    .optional()
+    .transform((value) => (value ? value : null)),
   intent: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("DRAFT"),
 })
 

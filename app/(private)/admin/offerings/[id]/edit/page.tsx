@@ -11,6 +11,7 @@ import {
   getComponentOptions,
   getOfferingForEdit,
 } from "@/lib/commerce/queries"
+import { getWorkflowTemplateOptions } from "@/lib/commerce/workflow-templates"
 import { toMoneyInputValue } from "@/lib/finance/money"
 
 export default async function EditOfferingPage({
@@ -20,11 +21,14 @@ export default async function EditOfferingPage({
 }) {
   const { id } = await params
   const session = await requireCommerceFeature("offerings")
-  const [offering, currencies, componentOptions] = await Promise.all([
-    getOfferingForEdit(id, session.companyId),
-    getActiveCurrencies(),
-    getComponentOptions(session.companyId, id),
-  ])
+  const [offering, currencies, componentOptions, templates] = await Promise.all(
+    [
+      getOfferingForEdit(id, session.companyId),
+      getActiveCurrencies(),
+      getComponentOptions(session.companyId, id),
+      getWorkflowTemplateOptions(),
+    ]
+  )
   if (!offering) notFound()
 
   const stepKeyById = new Map(offering.workflowSteps.map((s) => [s.id, s.key]))
@@ -45,6 +49,7 @@ export default async function EditOfferingPage({
     isFeatured: offering.isFeatured,
     sortOrder: offering.sortOrder,
     componentIds: offering.bundleComponents.map((c) => c.componentOfferingId),
+    workflowTemplateId: offering.workflowTemplateId,
     steps: offering.workflowSteps.map((s) => ({
       key: s.key,
       name: s.name,
@@ -75,6 +80,7 @@ export default async function EditOfferingPage({
                 initial={initial}
                 currencies={currencies}
                 componentOptions={componentOptions}
+                templates={templates}
               />
             </div>
           </div>

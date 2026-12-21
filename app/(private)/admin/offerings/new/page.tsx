@@ -5,12 +5,14 @@ import {
   getActiveCurrencies,
   getComponentOptions,
 } from "@/lib/commerce/queries"
+import { getWorkflowTemplateOptions } from "@/lib/commerce/workflow-templates"
 
 export default async function NewOfferingPage() {
   const session = await requireCommerceFeature("offerings")
-  const [currencies, componentOptions] = await Promise.all([
+  const [currencies, componentOptions, templates] = await Promise.all([
     getActiveCurrencies(),
     getComponentOptions(session.companyId),
+    getWorkflowTemplateOptions(),
   ])
 
   return (
@@ -23,6 +25,7 @@ export default async function NewOfferingPage() {
               <OfferingForm
                 currencies={currencies}
                 componentOptions={componentOptions}
+                templates={templates}
               />
             </div>
           </div>

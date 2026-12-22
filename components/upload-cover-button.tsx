@@ -56,7 +56,7 @@ export function UploadCoverButton({
         className="sr-only"
         tabIndex={-1}
         onChange={handleFile}
-        aria-hidden="true"
+        aria-label="Cover image file"
       />
       <Button
         type="button"

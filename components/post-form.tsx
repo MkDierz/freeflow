@@ -252,7 +252,10 @@ export function PostForm({
                     <Input
                       id="coverImage"
                       name="coverImage"
-                      type="url"
+                      // text, not url: uploaded covers are app-relative
+                      // /uploads/... paths, which native URL validation
+                      // rejects; zod enforces http(s) or /uploads shapes.
+                      type="text"
                       value={coverImage}
                       onChange={(event) =>
                         setCoverImage(event.currentTarget.value)
@@ -286,7 +289,6 @@ export function PostForm({
                     onChange={(event) =>
                       setCoverImageAlt(event.currentTarget.value)
                     }
-                    required={Boolean(coverImage)}
                     aria-invalid={!!fieldErrors(state, "coverImageAlt")}
                   />
                   {fieldErrors(state, "coverImageAlt") ? (

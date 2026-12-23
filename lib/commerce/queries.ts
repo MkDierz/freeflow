@@ -733,6 +733,18 @@ export type StoreCompany = {
   } | null
 }
 
+/** Lightweight shop visibility info for admin "View public" links. */
+export async function getCompanyShopInfo(companyId: string) {
+  return prisma.company.findUnique({
+    where: { id: companyId },
+    select: {
+      slug: true,
+      disabled: true,
+      commerceSettings: { select: { storeVisibility: true } },
+    },
+  })
+}
+
 export async function resolveCompanyStore(
   slug: string,
   viewerUserId?: string | null

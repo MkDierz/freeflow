@@ -9,11 +9,11 @@ export default function robots(): MetadataRoute.Robots {
 
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow: ["/admin/", "/api/"] },
+      { userAgent: "*", allow: "/", disallow: ["/admin/", "/platform/", "/api/"] },
       {
         userAgent: aiCrawlers,
         allow: ["/posts", "/post/"],
-        disallow: ["/admin/", "/api/"],
+        disallow: ["/admin/", "/platform/", "/api/"],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

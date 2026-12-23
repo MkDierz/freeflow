@@ -61,8 +61,8 @@ function adminError(error: unknown): FinanceActionResult {
 }
 
 function revalidateAdminPaths() {
-  revalidatePath("/admin/finance/currencies")
-  revalidatePath("/admin/finance/currencies/[id]/edit", "page")
+  revalidatePath("/platform/currencies")
+  revalidatePath("/platform/currencies/[id]/edit", "page")
   revalidatePath("/admin/finance/categories")
   revalidatePath("/admin/finance/categories/[id]/edit", "page")
   revalidatePath("/admin/finance/tags")

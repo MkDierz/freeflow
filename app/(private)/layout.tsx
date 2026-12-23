@@ -117,14 +117,14 @@ const NAVIGATION: NavItem[] = [
   },
   {
     title: "Finance Currencies",
-    url: "/admin/finance/currencies",
+    url: "/platform/currencies",
     featureKey: "platform",
     platformOnly: true,
     icon: <CoinsIcon />,
   },
   {
     title: "Feature Management",
-    url: "/admin/features",
+    url: "/platform/features",
     featureKey: "platform",
     platformOnly: true,
     icon: <ListIcon />,

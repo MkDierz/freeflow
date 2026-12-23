@@ -209,7 +209,7 @@ export function CurrencyForm({
             {state.ok ? (
               <p role="status" className="text-sm text-muted-foreground">
                 Saved.{" "}
-                <Link href="/admin/finance/currencies" className="underline">
+                <Link href="/platform/currencies" className="underline">
                   Back to currencies
                 </Link>
               </p>
@@ -224,7 +224,7 @@ export function CurrencyForm({
               <Button
                 type="button"
                 variant="outline"
-                render={<Link href="/admin/finance/currencies" />}
+                render={<Link href="/platform/currencies" />}
                 nativeButton={false}
               >
                 Cancel

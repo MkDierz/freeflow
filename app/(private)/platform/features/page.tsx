@@ -143,7 +143,7 @@ export default async function AdminFeaturesPage({
           <ServerDataTable
             title="Features"
             description="Seeded application features are read-only. Map them to roles from Role Management. Features are added only by the seeder."
-            basePath="/admin/features"
+            basePath="/platform/features"
             currentParams={currentParams}
             columns={columns}
             result={result}

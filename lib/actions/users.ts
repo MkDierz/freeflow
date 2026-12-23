@@ -16,7 +16,7 @@ class MemberMutationError extends Error {}
 function revalidateMemberPaths() {
   revalidatePath("/admin/users")
   revalidatePath("/admin/roles")
-  revalidatePath("/admin/features")
+  revalidatePath("/platform/features")
   revalidatePath("/dashboard")
   revalidatePath("/", "layout")
 }

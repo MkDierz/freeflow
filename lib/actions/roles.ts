@@ -34,7 +34,7 @@ function validationError(error: unknown): ActionResult {
 function revalidateRolePaths() {
   revalidatePath("/admin/roles")
   revalidatePath("/admin/users")
-  revalidatePath("/admin/features")
+  revalidatePath("/platform/features")
   revalidatePath("/dashboard")
   revalidatePath("/", "layout")
 }

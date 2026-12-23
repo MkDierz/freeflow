@@ -48,7 +48,7 @@ function CurrencyActions({ currency }: { currency: FinanceCurrencyAdminRow }) {
         <DropdownMenuGroup>
           <DropdownMenuItem
             render={
-              <Link href={`/admin/finance/currencies/${currency.id}/edit`} />
+              <Link href={`/platform/currencies/${currency.id}/edit`} />
             }
           >
             <PencilIcon aria-hidden="true" />
@@ -104,7 +104,7 @@ export function CurrenciesTable({
       cell: (currency) => (
         <div className="flex min-w-0 flex-col gap-1">
           <Link
-            href={`/admin/finance/currencies/${currency.id}/edit`}
+            href={`/platform/currencies/${currency.id}/edit`}
             className="truncate font-medium hover:underline"
           >
             {currency.code}
@@ -165,7 +165,7 @@ export function CurrenciesTable({
     <ServerDataTable
       title="Currencies"
       description="Currencies used by any wallet cannot be deleted — deactivate them instead. Exactly one currency is the default for new users' main wallets."
-      basePath="/admin/finance/currencies"
+      basePath="/platform/currencies"
       currentParams={currentParams}
       columns={columns}
       result={result}
@@ -180,7 +180,7 @@ export function CurrenciesTable({
       pageSizeOptions={[10, 20, 50, 100]}
       headerActions={
         <Button
-          render={<Link href="/admin/finance/currencies/new" />}
+          render={<Link href="/platform/currencies/new" />}
           nativeButton={false}
         >
           <PlusIcon aria-hidden="true" data-icon="inline-start" />

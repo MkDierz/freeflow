@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 
 import { updateCommerceSettingsAction } from "@/lib/actions/commerce"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -17,9 +18,6 @@ export type StoreSettingsInitial = {
   defaultSalesWalletId: string | null
   defaultSalesCategoryId: string | null
 }
-
-const selectClass =
-  "flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
 
 export function StoreSettingsForm({
   initial,
@@ -72,24 +70,24 @@ export function StoreSettingsForm({
       <FieldGroup>
         <Field>
           <FieldLabel>Store visibility</FieldLabel>
-          <select
-            className={selectClass}
+          <FieldCombobox
+            options={[
+              {
+                value: "PUBLIC",
+                label: "Public — anyone can browse & buy (login to buy)",
+              },
+              {
+                value: "PRIVATE",
+                label: "Private — members & existing clients only",
+              },
+              { value: "DISABLED", label: "Disabled — storefront off" },
+            ]}
             value={visibility}
-            onChange={(e) =>
-              setVisibility(
-                e.target.value as StoreSettingsInitial["storeVisibility"]
-              )
+            onChange={(next) =>
+              setVisibility(next as StoreSettingsInitial["storeVisibility"])
             }
             disabled={isPending}
-          >
-            <option value="PUBLIC">
-              Public — anyone can browse &amp; buy (login to buy)
-            </option>
-            <option value="PRIVATE">
-              Private — members &amp; existing clients only
-            </option>
-            <option value="DISABLED">Disabled — storefront off</option>
-          </select>
+          />
           <p className="text-sm text-muted-foreground">
             Your store lives at <code>/company/{companySlug}/shop</code>.
             Published offerings only appear while the store is visible.
@@ -132,39 +130,34 @@ export function StoreSettingsForm({
         <div className="grid gap-4 md:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="store-wallet">Default sales wallet</FieldLabel>
-            <select
+            <FieldCombobox
               id="store-wallet"
-              className={selectClass}
+              options={[
+                {
+                  value: "",
+                  label: "Auto (main wallet in offering currency)",
+                },
+                ...wallets.map((w) => ({ value: w.id, label: w.label })),
+              ]}
               value={walletId}
-              onChange={(e) => setWalletId(e.target.value)}
+              onChange={setWalletId}
               disabled={isPending}
-            >
-              <option value="">Auto (main wallet in offering currency)</option>
-              {wallets.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.label}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor="store-category">
               Default sales category
             </FieldLabel>
-            <select
+            <FieldCombobox
               id="store-category"
-              className={selectClass}
+              options={[
+                { value: "", label: "sales (auto)" },
+                ...categories.map((c) => ({ value: c.id, label: c.label })),
+              ]}
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
+              onChange={setCategoryId}
               disabled={isPending}
-            >
-              <option value="">sales (auto)</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
         </div>
       </FieldGroup>

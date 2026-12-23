@@ -20,14 +20,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 
 export type TransactionWalletOption = {
   id: string
@@ -100,28 +93,14 @@ function FormSelect({
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select
-        items={options.map((option) => ({
-          label: option.label,
-          value: option.value,
-        }))}
+      <FieldCombobox
+        id={id}
+        options={options}
         value={value}
+        onChange={onChange}
         disabled={disabled}
-        onValueChange={(next) => onChange(next ?? "")}
-      >
-        <SelectTrigger id={id} className="w-full">
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {options.map((option) => (
-              <SelectItem key={option.value || "empty"} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+        placeholder={placeholder}
+      />
     </Field>
   )
 }

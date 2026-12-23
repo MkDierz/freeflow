@@ -19,14 +19,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 
 function fieldErrors(state: FinanceActionResult, name: string) {
   if (state.ok) return undefined
@@ -113,8 +106,9 @@ export function MasterCategoryForm({
             <input type="hidden" name="parentId" value={parentId} />
             <Field>
               <FieldLabel htmlFor="parentId">Parent category</FieldLabel>
-              <Select
-                items={[
+              <FieldCombobox
+                id="parentId"
+                options={[
                   { label: "Root category", value: "" },
                   ...roots.map((root) => ({
                     label: root.label,
@@ -122,23 +116,9 @@ export function MasterCategoryForm({
                   })),
                 ]}
                 value={parentId}
+                onChange={setParentId}
                 disabled={locked}
-                onValueChange={(next) => setParentId(next ?? "")}
-              >
-                <SelectTrigger id="parentId" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="">Root category</SelectItem>
-                    {roots.map((root) => (
-                      <SelectItem key={root.id} value={root.id}>
-                        {root.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              />
               {mode === "edit" && hasChildren && !isReserved ? (
                 <FieldDescription>
                   This category has subcategories, so it must stay a root

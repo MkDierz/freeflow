@@ -8,6 +8,7 @@ import { upsertOfferingAction } from "@/lib/actions/commerce"
 import { loadWorkflowTemplateGraphAction } from "@/lib/actions/workflows"
 import { slugify } from "@/lib/content"
 import type { WorkflowTemplateOption } from "@/lib/commerce/workflow-templates"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 import { UploadCoverButton } from "@/components/shared/upload-cover-button"
 import {
   WorkflowBuilder,
@@ -73,9 +74,6 @@ export type ComponentOption = {
   type: string
   status: string
 }
-
-const selectClass =
-  "flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
 
 export function OfferingForm({
   initial,
@@ -268,17 +266,17 @@ export function OfferingForm({
           </Field>
           <Field>
             <FieldLabel htmlFor="offering-type">Type</FieldLabel>
-            <select
+            <FieldCombobox
               id="offering-type"
-              className={selectClass}
+              options={[
+                { value: "PRODUCT", label: "Product" },
+                { value: "SERVICE", label: "Service" },
+                { value: "BUNDLE", label: "Bundle" },
+              ]}
               value={type}
-              onChange={(e) => setType(e.target.value)}
+              onChange={setType}
               disabled={isPending}
-            >
-              <option value="PRODUCT">Product</option>
-              <option value="SERVICE">Service</option>
-              <option value="BUNDLE">Bundle</option>
-            </select>
+            />
             {err("type")}
           </Field>
           <Field>
@@ -361,19 +359,16 @@ export function OfferingForm({
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="offering-currency">Currency</FieldLabel>
-                <select
+                <FieldCombobox
                   id="offering-currency"
-                  className={selectClass}
+                  options={currencies.map((c) => ({
+                    value: c.id,
+                    label: `${c.code} (${c.symbol})`,
+                  }))}
                   value={currencyId}
-                  onChange={(e) => setCurrencyId(e.target.value)}
+                  onChange={setCurrencyId}
                   disabled={isPending}
-                >
-                  {currencies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.code} ({c.symbol})
-                    </option>
-                  ))}
-                </select>
+                />
                 {err("currencyId")}
               </Field>
               <Field>
@@ -425,22 +420,24 @@ export function OfferingForm({
                 <FieldLabel htmlFor="offering-payment-timing">
                   Payment timing
                 </FieldLabel>
-                <select
+                <FieldCombobox
                   id="offering-payment-timing"
-                  className={selectClass}
+                  options={[
+                    {
+                      value: "BEFORE_FULFILLMENT",
+                      label: "Before fulfillment starts",
+                    },
+                    {
+                      value: "BEFORE_COMPLETION",
+                      label: "Before completion / handover",
+                    },
+                  ]}
                   value={paymentTiming}
-                  onChange={(e) =>
-                    setPaymentTiming(e.target.value as typeof paymentTiming)
+                  onChange={(next) =>
+                    setPaymentTiming(next as typeof paymentTiming)
                   }
                   disabled={isPending}
-                >
-                  <option value="BEFORE_FULFILLMENT">
-                    Before fulfillment starts
-                  </option>
-                  <option value="BEFORE_COMPLETION">
-                    Before completion / handover
-                  </option>
-                </select>
+                />
               </Field>
             </div>
             <label className="flex items-center gap-2 text-sm">
@@ -524,21 +521,21 @@ export function OfferingForm({
                   <FieldLabel htmlFor="offering-workflow-template">
                     Workflow template
                   </FieldLabel>
-                  <select
+                  <FieldCombobox
                     id="offering-workflow-template"
-                    className={selectClass}
+                    options={[
+                      { value: "", label: "Choose a template…" },
+                      ...templates.map((t) => ({
+                        value: t.id,
+                        label: `${t.name} (${t.stepCount} ${
+                          t.stepCount === 1 ? "step" : "steps"
+                        })`,
+                      })),
+                    ]}
                     value={templateId}
-                    onChange={(e) => setTemplateId(e.target.value)}
+                    onChange={setTemplateId}
                     disabled={isPending}
-                  >
-                    <option value="">Choose a template…</option>
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.stepCount}{" "}
-                        {t.stepCount === 1 ? "step" : "steps"})
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </Field>
                 {err("workflowTemplateId")}
                 <p className="text-sm text-muted-foreground">

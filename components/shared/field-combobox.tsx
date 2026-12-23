@@ -20,10 +20,9 @@ export type ComboboxOption = {
 }
 
 /**
- * Select-like picker built on shadcn/Base UI Combobox.
- * Long lists (> 6 options by default) become searchable; short lists behave
- * like a plain select. The canonical value is also exposed as a hidden form
- * field so existing FormData server actions need no changes.
+ * Select-like picker built on shadcn/Base UI Combobox. Always searchable,
+ * with option labels displayed for arbitrary values. The canonical value is
+ * also exposed as a hidden form field so FormData server actions need no changes.
  */
 export function FieldCombobox({
   name,
@@ -33,7 +32,6 @@ export function FieldCombobox({
   onChange,
   options,
   placeholder = "Select…",
-  searchable,
   disabled,
   "aria-invalid": ariaInvalid,
   className,
@@ -45,8 +43,6 @@ export function FieldCombobox({
   onChange?: (value: string) => void
   options: readonly ComboboxOption[]
   placeholder?: string
-  /** Defaults to true when there are more than 6 options. */
-  searchable?: boolean
   disabled?: boolean
   "aria-invalid"?: boolean | "true" | "false"
   className?: string
@@ -54,7 +50,6 @@ export function FieldCombobox({
   const isControlled = value !== undefined
   const [internal, setInternal] = React.useState(defaultValue ?? "")
   const current = isControlled ? value : internal
-  const canSearch = searchable ?? options.length > 6
 
   function handleChange(next: string | null) {
     const normalized = next ?? ""
@@ -63,15 +58,23 @@ export function FieldCombobox({
   }
 
   return (
-    <Combobox
+    <Combobox<string, false, ComboboxOption>
+      items={options}
       value={current}
       onValueChange={handleChange}
       disabled={disabled}
-      readOnly={!canSearch}
-      autoHighlight={canSearch}
+      autoHighlight
       itemToStringLabel={(itemValue: string) =>
         options.find((option) => option.value === itemValue)?.label ?? ""
       }
+      filter={(item, query) => {
+        const needle = query.trim().toLowerCase()
+        if (!needle) return true
+        return (
+          item.label.toLowerCase().includes(needle) ||
+          (item.description?.toLowerCase().includes(needle) ?? false)
+        )
+      }}
     >
       <ComboboxInput
         id={id}
@@ -84,7 +87,7 @@ export function FieldCombobox({
       <ComboboxContent>
         <ComboboxEmpty>No results found.</ComboboxEmpty>
         <ComboboxList>
-          {options.map((option) => (
+          {(option: ComboboxOption) => (
             <ComboboxItem
               key={option.value}
               value={option.value}
@@ -97,7 +100,7 @@ export function FieldCombobox({
                 </span>
               ) : null}
             </ComboboxItem>
-          ))}
+          )}
         </ComboboxList>
       </ComboboxContent>
       {name ? (

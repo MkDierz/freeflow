@@ -7,13 +7,7 @@ import { addMember } from "@/lib/actions/companies"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 
 export type AddMemberRoleOption = {
   id: string
@@ -70,26 +64,17 @@ export function AddMemberForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label>Role</Label>
-          <Select
+          <FieldCombobox
+            options={roleOptions.map((role) => ({
+              value: role.id,
+              label: role.disabled ? `${role.name} (disabled)` : role.name,
+              disabled: role.disabled,
+            }))}
             value={roleId}
-            onValueChange={(next) => setRoleId(next ?? "")}
-          >
-            <SelectTrigger className="w-44">
-              <SelectValue placeholder="Choose a role" />
-            </SelectTrigger>
-            <SelectContent>
-              {roleOptions.map((role) => (
-                <SelectItem
-                  key={role.id}
-                  value={role.id}
-                  disabled={role.disabled}
-                >
-                  {role.name}
-                  {role.disabled ? " (disabled)" : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={setRoleId}
+            placeholder="Choose a role"
+            className="w-44"
+          />
         </div>
         <Button
           type="button"

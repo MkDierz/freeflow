@@ -7,13 +7,7 @@ import { updateCompanySettings } from "@/lib/actions/companies"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 import { Textarea } from "@/components/ui/textarea"
 
 export type CompanySettingsInitialValue = {
@@ -112,28 +106,23 @@ export function CompanySettingsForm({
         </Field>
         <Field>
           <FieldLabel>Blog visibility</FieldLabel>
-          <Select
+          <FieldCombobox
+            options={[
+              {
+                value: "PUBLIC",
+                label: "Public — anyone can read the company blog",
+              },
+              { value: "PRIVATE", label: "Private — only company members" },
+              { value: "DISABLED", label: "Disabled — blog off" },
+            ]}
             value={blogVisibility}
-            onValueChange={(next) =>
+            onChange={(next) =>
               setBlogVisibility(
-                (next as CompanySettingsInitialValue["blogVisibility"]) ??
-                  "PUBLIC"
+                next as CompanySettingsInitialValue["blogVisibility"]
               )
             }
-          >
-            <SelectTrigger className="w-56">
-              <SelectValue placeholder="Choose visibility" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="PUBLIC">
-                Public — anyone can read the company blog
-              </SelectItem>
-              <SelectItem value="PRIVATE">
-                Private — only company members
-              </SelectItem>
-              <SelectItem value="DISABLED">Disabled — blog off</SelectItem>
-            </SelectContent>
-          </Select>
+            className="w-56"
+          />
           {fieldErrors.blogVisibility ? (
             <p className="text-sm text-destructive">
               {fieldErrors.blogVisibility}

@@ -27,14 +27,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 import {
   buildTableHref,
   clearQueryParams,
@@ -491,37 +484,15 @@ export function TableFilters({
 
     const value = searchParams.get(field.name)
     const selectedValue = value ?? field.defaultValue ?? ""
-    const items = field.options.map((option) => ({
-      label: option.label,
-      value: option.value,
-    }))
 
     return (
-      <Select
-        items={items}
+      <FieldCombobox
+        id={field.name}
+        options={field.options}
         value={selectedValue}
-        onValueChange={(nextValue) => {
-          if (nextValue === null) return
-          updateQuery({ [field.name]: nextValue })
-        }}
-      >
-        <SelectTrigger
-          id={field.name}
-          className="w-32 max-w-full sm:w-36"
-          size="sm"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {field.options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+        onChange={(nextValue) => updateQuery({ [field.name]: nextValue })}
+        className="w-32 max-w-full sm:w-36"
+      />
     )
   }
 
@@ -679,10 +650,6 @@ export function PageSizeSelect({
   const router = useRouter()
   const searchParams = useSearchParams()
   const [isPending, startTransition] = useTransition()
-  const items = pageSizeOptions.map((option) => ({
-    label: `${option}`,
-    value: `${option}`,
-  }))
 
   function updatePageSize(value: string | null) {
     if (value === null) return
@@ -701,24 +668,16 @@ export function PageSizeSelect({
   return (
     <Field orientation="horizontal" className={className ?? "w-auto"}>
       <FieldLabel htmlFor="pageSize">Rows per page</FieldLabel>
-      <Select
-        items={items}
+      <FieldCombobox
+        id="pageSize"
+        options={pageSizeOptions.map((option) => ({
+          value: `${option}`,
+          label: `${option}`,
+        }))}
         value={`${pageSize}`}
-        onValueChange={updatePageSize}
-      >
-        <SelectTrigger id="pageSize" className="w-20" size="sm">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="start">
-          <SelectGroup>
-            {pageSizeOptions.map((option) => (
-              <SelectItem key={option} value={`${option}`}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+        onChange={updatePageSize}
+        className="w-20"
+      />
       {isPending ? <span className="sr-only">Updating table</span> : null}
     </Field>
   )

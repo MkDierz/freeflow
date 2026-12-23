@@ -17,14 +17,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 import { Switch } from "@/components/ui/switch"
 
 export type WalletFormInitialValue = {
@@ -133,27 +126,16 @@ export function WalletForm({
               <Field>
                 <FieldLabel htmlFor="currencyId">Currency</FieldLabel>
                 <input type="hidden" name="currencyId" value={currencyId} />
-                <Select
-                  items={currencies.map((currency) => ({
+                <FieldCombobox
+                  id="currencyId"
+                  options={currencies.map((currency) => ({
                     label: `${currency.code} — ${currency.name}`,
                     value: currency.id,
                   }))}
                   value={currencyId}
-                  onValueChange={(next) => setCurrencyId(next ?? "")}
-                >
-                  <SelectTrigger id="currencyId" className="w-full">
-                    <SelectValue placeholder="Choose a currency" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {currencies.map((currency) => (
-                        <SelectItem key={currency.id} value={currency.id}>
-                          {currency.code} — {currency.name}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                  onChange={setCurrencyId}
+                  placeholder="Choose a currency"
+                />
                 {fieldErrors(state, "currencyId") ? (
                   <FieldDescription>
                     {fieldErrors(state, "currencyId")}

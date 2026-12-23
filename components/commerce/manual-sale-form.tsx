@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 
 import { createManualSaleAction } from "@/lib/actions/commerce"
 import { formatMoney } from "@/lib/finance/money"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -25,9 +26,6 @@ export type ManualSaleWallet = {
   currencyId: string
   isMain: boolean
 }
-
-const selectClass =
-  "flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
 
 export function ManualSaleForm({
   offerings,
@@ -121,20 +119,16 @@ export function ManualSaleForm({
         <div className="grid gap-4 md:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="sale-offering">Offering</FieldLabel>
-            <select
+            <FieldCombobox
               id="sale-offering"
-              className={selectClass}
+              options={offerings.map((o) => ({
+                value: o.id,
+                label: `${o.title} — ${formatMoney(o.price, o.currency)}`,
+              }))}
               value={offeringId}
-              onChange={(e) => setOfferingId(e.target.value)}
+              onChange={setOfferingId}
               disabled={isPending}
-              required
-            >
-              {offerings.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.title} — {formatMoney(o.price, o.currency)}
-                </option>
-              ))}
-            </select>
+            />
             {err("offeringId")}
           </Field>
           <Field>
@@ -203,19 +197,16 @@ export function ManualSaleForm({
         {clientMode === "existing" ? (
           <Field>
             <FieldLabel htmlFor="sale-client">Client</FieldLabel>
-            <select
+            <FieldCombobox
               id="sale-client"
-              className={selectClass}
+              options={clients.map((c) => ({
+                value: c.id,
+                label: c.label,
+              }))}
               value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
+              onChange={setClientId}
               disabled={isPending}
-            >
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
+            />
             {err("clientId")}
           </Field>
         ) : (
@@ -277,40 +268,35 @@ export function ManualSaleForm({
               <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                   <FieldLabel htmlFor="sale-wallet">Wallet</FieldLabel>
-                  <select
+                  <FieldCombobox
                     id="sale-wallet"
-                    className={selectClass}
+                    options={currencyWallets.map((w) => ({
+                      value: w.id,
+                      label: w.isMain ? `${w.name} (main)` : w.name,
+                    }))}
                     value={effectiveWalletId}
-                    onChange={(e) => setWalletId(e.target.value)}
+                    onChange={setWalletId}
                     disabled={isPending}
-                  >
-                    {currencyWallets.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.name}
-                        {w.isMain ? " (main)" : ""}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   {err("walletId")}
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="sale-category">
                     Income category (blank = sales)
                   </FieldLabel>
-                  <select
+                  <FieldCombobox
                     id="sale-category"
-                    className={selectClass}
+                    options={[
+                      { value: "", label: "sales (default)" },
+                      ...categories.map((c) => ({
+                        value: c.id,
+                        label: c.label,
+                      })),
+                    ]}
                     value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
+                    onChange={setCategoryId}
                     disabled={isPending}
-                  >
-                    <option value="">sales (default)</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </Field>
               </div>
             ) : null}

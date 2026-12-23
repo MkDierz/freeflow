@@ -16,14 +16,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 
 function fieldErrors(state: FinanceActionResult, name: string) {
   if (state.ok) return undefined
@@ -101,8 +94,9 @@ export function CategoryForm({
                 Parent category (optional)
               </FieldLabel>
               <input type="hidden" name="parentId" value={parentId} />
-              <Select
-                items={[
+              <FieldCombobox
+                id="parentCategory"
+                options={[
                   { label: "Root category", value: "" },
                   ...roots.map((root) => ({
                     label: root.label,
@@ -110,22 +104,8 @@ export function CategoryForm({
                   })),
                 ]}
                 value={parentId}
-                onValueChange={(next) => setParentId(next ?? "")}
-              >
-                <SelectTrigger id="parentCategory" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="">Root category</SelectItem>
-                    {roots.map((root) => (
-                      <SelectItem key={root.id} value={root.id}>
-                        {root.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+                onChange={setParentId}
+              />
               <FieldDescription>
                 Leave empty for a root category, or pick a root to create a
                 subcategory (maximum depth 2).

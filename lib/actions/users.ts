@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache"
 
-import { requireFeature } from "@/lib/auth-session"
+import { requireFeature } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
-import type { ActionResult } from "@/lib/posts"
-import { countActiveAdmins } from "@/lib/user-management"
+import type { ActionResult } from "@/lib/posts/mutations"
+import { countActiveAdmins } from "@/lib/access/users"
 
 function safeError(formError: string): ActionResult {
   return { ok: false, formError }

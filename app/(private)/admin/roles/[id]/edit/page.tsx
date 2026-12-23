@@ -2,8 +2,8 @@ import { notFound } from "next/navigation"
 
 import { RoleForm } from "@/components/role-form"
 import { SiteHeader } from "@/components/site-header"
-import { requireFeature } from "@/lib/auth-session"
-import { getFeatureOptions, getRoleForEdit } from "@/lib/roles"
+import { requireFeature } from "@/lib/auth/session"
+import { getFeatureOptions, getRoleForEdit } from "@/lib/access/roles"
 
 export default async function EditRolePage({
   params,

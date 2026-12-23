@@ -23,7 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { getTenantContext, requireSession } from "@/lib/auth-session"
+import { getTenantContext, requireSession } from "@/lib/auth/session"
 import {
   getCompanyMembers,
   getPaymentOptions,

@@ -5,7 +5,7 @@ import {
   type OfferingFormInitial,
 } from "@/components/offering-form"
 import { SiteHeader } from "@/components/site-header"
-import { requireCommerceFeature } from "@/lib/auth-session"
+import { requireCommerceFeature } from "@/lib/auth/session"
 import {
   getActiveCurrencies,
   getComponentOptions,

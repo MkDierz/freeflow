@@ -1,6 +1,6 @@
 import { MasterTagForm } from "@/components/finance/master-tag-form"
 import { SiteHeader } from "@/components/site-header"
-import { requireFeature } from "@/lib/auth-session"
+import { requireFeature } from "@/lib/auth/session"
 
 export default async function NewMasterFinanceTagPage() {
   await requireFeature("finance-admin")

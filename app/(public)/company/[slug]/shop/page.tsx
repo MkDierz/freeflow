@@ -5,7 +5,7 @@ import { notFound } from "next/navigation"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { auth } from "@/lib/auth"
+import { auth } from "@/lib/auth/server"
 import {
   getPublicOfferings,
   resolveCompanyStore,

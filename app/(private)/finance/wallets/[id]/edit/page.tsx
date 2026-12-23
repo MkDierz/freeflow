@@ -11,7 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { requireFinanceFeature } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth/session"
 import { formatMoney, toMoneyInputValue } from "@/lib/finance/money"
 import { getFinanceWalletForEdit } from "@/lib/finance/queries"
 import { setupFinanceForPage } from "@/lib/finance/setup"

@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site-header"
 import { WalletCard } from "@/components/finance/wallet-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { requireFinanceFeature } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth/session"
 import { getFinanceWallets } from "@/lib/finance/queries"
 import { setupFinanceForPage } from "@/lib/finance/setup"
 

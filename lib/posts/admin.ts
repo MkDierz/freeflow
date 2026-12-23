@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client"
 
 import { prisma } from "@/lib/db"
-import { getAuthorDisplayName } from "@/lib/post-author"
+import { getAuthorDisplayName } from "@/lib/posts/author"
 import {
   readEnum,
   readMultiParam,

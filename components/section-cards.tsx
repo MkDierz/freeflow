@@ -17,7 +17,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty"
-import type { DashboardPost } from "@/lib/dashboard"
+import type { DashboardPost } from "@/lib/analytics/dashboard"
 
 function formatDate(value: string | null) {
   if (!value) return "—"
@@ -76,7 +76,7 @@ function PostList({
 }
 
 export async function SectionCards({ companyId }: { companyId: string }) {
-  const { getDashboardStats } = await import("@/lib/dashboard")
+  const { getDashboardStats } = await import("@/lib/analytics/dashboard")
   const stats = await getDashboardStats(companyId)
 
   return (

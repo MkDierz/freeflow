@@ -6,7 +6,7 @@ import {
 } from "@/components/finance/transaction-form"
 import { SiteHeader } from "@/components/site-header"
 import { Badge } from "@/components/ui/badge"
-import { requireFinanceFeature } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth/session"
 import { toMoneyInputValue } from "@/lib/finance/money"
 import {
   buildVisibleCategoryTree,

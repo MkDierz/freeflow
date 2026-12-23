@@ -8,7 +8,7 @@ import {
   DEFAULT_COMPANY_SLUG,
   getPublicCompaniesForSitemap,
   getPublishedPostsForSitemap,
-} from "@/lib/public-posts"
+} from "@/lib/posts/public"
 import { getSiteUrl } from "@/lib/site"
 
 export const revalidate = 60

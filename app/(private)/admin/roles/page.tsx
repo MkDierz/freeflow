@@ -15,13 +15,13 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { SiteHeader } from "@/components/site-header"
-import { requireFeature } from "@/lib/auth-session"
+import { requireFeature } from "@/lib/auth/session"
 import {
   getRoles,
   type RoleManagementQuery,
   type RoleManagementRow,
   type RoleManagementSort,
-} from "@/lib/roles"
+} from "@/lib/access/roles"
 import type { RawSearchParams } from "@/lib/table-query"
 import {
   readEnum,

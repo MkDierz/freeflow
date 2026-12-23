@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache"
 
-import { requireCommerceFeature } from "@/lib/auth-session"
+import { requireCommerceFeature } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 import { CommerceError } from "@/lib/commerce/errors"
 import { validateWorkflowGraph } from "@/lib/commerce/workflow"
@@ -8,7 +8,7 @@ import {
   normalizeWorkflowTemplateInput,
   workflowTemplateInputSchema,
 } from "@/lib/validations/commerce"
-import type { ActionResult } from "@/lib/posts"
+import type { ActionResult } from "@/lib/posts/mutations"
 
 function safeError(formError = "Something went wrong. Please try again.") {
   return { ok: false as const, formError }

@@ -8,11 +8,11 @@ import {
   requireFeature,
   requirePlatformAdmin,
   requireSession,
-} from "@/lib/auth-session"
-import { provisionCompanyRoles } from "@/lib/companies"
+} from "@/lib/auth/session"
+import { provisionCompanyRoles } from "@/lib/companies/companies"
 import { slugify } from "@/lib/content"
 import { prisma } from "@/lib/db"
-import type { ActionResult } from "@/lib/posts"
+import type { ActionResult } from "@/lib/posts/mutations"
 import {
   companyCreateSchema,
   companySettingsSchema,

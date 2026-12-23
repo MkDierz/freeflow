@@ -1,4 +1,4 @@
-import { getSiteTimeZone } from "@/lib/analytics"
+import { getSiteTimeZone } from "@/lib/analytics/views"
 
 /**
  * Wall-clock <-> instant helpers in SITE_TIMEZONE.

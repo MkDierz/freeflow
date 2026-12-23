@@ -5,7 +5,7 @@ import { TransactionSummary } from "@/components/finance/transaction-summary"
 import { TransactionsTable } from "@/components/finance/transactions-table"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { requireFinanceFeature } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth/session"
 import type { FinanceScope } from "@/lib/finance/ledger"
 import {
   buildVisibleCategoryTree,

@@ -25,7 +25,7 @@ import {
   getUserCompanies,
   isPlatformAdmin,
   requireSession,
-} from "@/lib/auth-session"
+} from "@/lib/auth/session"
 
 const NAVIGATION: NavItem[] = [
   {

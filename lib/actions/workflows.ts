@@ -5,7 +5,7 @@ import {
   getWorkflowTemplateForEdit,
   saveWorkflowTemplate,
 } from "@/lib/commerce/workflow-templates"
-import type { ActionResult } from "@/lib/posts"
+import type { ActionResult } from "@/lib/posts/mutations"
 
 export async function saveWorkflowTemplateAction(
   input: unknown,

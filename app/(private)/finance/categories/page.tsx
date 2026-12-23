@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { requireFinanceFeature } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth/session"
 import { RESERVED_SYSTEM_CATEGORY_NAMES } from "@/lib/finance/normalize"
 import {
   buildVisibleCategoryTree,

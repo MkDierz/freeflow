@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 
 import { CurrencyForm } from "@/components/finance/currency-form"
 import { SiteHeader } from "@/components/site-header"
-import { requirePlatformAdmin } from "@/lib/auth-session"
+import { requirePlatformAdmin } from "@/lib/auth/session"
 import { getCurrencyForEdit } from "@/lib/finance/queries"
 
 export default async function EditCurrencyPage({

@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache"
 
 import { Prisma } from "@prisma/client"
 
-import { requireFeature, requirePlatformAdmin } from "@/lib/auth-session"
+import { requireFeature, requirePlatformAdmin } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 import { FinanceError } from "@/lib/finance/ledger"
 import type { FinanceActionResult } from "@/lib/finance/mutations"

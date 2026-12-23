@@ -1,12 +1,12 @@
 import { BlogPostsTable } from "@/components/blog-posts-table"
 import { SiteHeader } from "@/components/site-header"
-import { requireWriterFeature } from "@/lib/auth-session"
+import { requireWriterFeature } from "@/lib/auth/session"
 import {
   getBlogAuthorOptions,
   getBlogPosts,
   getBlogTagOptions,
   parseBlogPostsQuery,
-} from "@/lib/admin-blog-data"
+} from "@/lib/posts/admin"
 import { toURLSearchParams, type RawSearchParams } from "@/lib/table-query"
 
 export default async function AdminPostsPage({

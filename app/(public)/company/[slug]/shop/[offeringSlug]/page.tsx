@@ -6,7 +6,7 @@ import { notFound } from "next/navigation"
 import { ClientBookingForm } from "@/components/client-booking-form"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { auth } from "@/lib/auth"
+import { auth } from "@/lib/auth/server"
 import { sanitizeRichText } from "@/lib/content"
 import {
   getPublicOffering,

@@ -1,9 +1,9 @@
 "use server"
 
-import { createTag as createTagMutation } from "@/lib/tags"
-import { updateTag as updateTagMutation } from "@/lib/tags"
-import { deleteTag as deleteTagMutation } from "@/lib/tags"
-import type { ActionResult } from "@/lib/tags"
+import { createTag as createTagMutation } from "@/lib/posts/tags"
+import { updateTag as updateTagMutation } from "@/lib/posts/tags"
+import { deleteTag as deleteTagMutation } from "@/lib/posts/tags"
+import type { ActionResult } from "@/lib/posts/tags"
 
 export async function deleteTag(id: string): Promise<ActionResult> {
   return deleteTagMutation(id)

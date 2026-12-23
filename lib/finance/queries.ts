@@ -9,7 +9,7 @@ import {
   parseDateKeyEndExclusive,
   parseDateKeyStart,
 } from "@/lib/finance/time"
-import type { PagedResult } from "@/lib/admin-blog-data"
+import type { PagedResult } from "@/lib/posts/admin"
 import {
   readEnum,
   readMultiParam,

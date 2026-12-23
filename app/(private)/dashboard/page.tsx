@@ -11,8 +11,8 @@ import {
   getSiteDailyViews,
   parseAnalyticsRange,
   type AnalyticsRange,
-} from "@/lib/analytics"
-import { requireFeature } from "@/lib/auth-session"
+} from "@/lib/analytics/views"
+import { requireFeature } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 import type { RawSearchParams } from "@/lib/table-query"
 

@@ -6,7 +6,7 @@ import Link from "next/link"
 
 import { createTagForm } from "@/lib/actions/tags"
 import { updateTagForm } from "@/lib/actions/tags"
-import type { ActionResult } from "@/lib/tags"
+import type { ActionResult } from "@/lib/posts/tags"
 import { slugify } from "@/lib/content"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"

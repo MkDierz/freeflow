@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 
 import { OrdersTable } from "@/components/orders-table"
 import { SiteHeader } from "@/components/site-header"
-import { getTenantContext, requireSession } from "@/lib/auth-session"
+import { getTenantContext, requireSession } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 import { getStaffOrders, parseOrdersQuery } from "@/lib/commerce/queries"
 import { toURLSearchParams, type RawSearchParams } from "@/lib/table-query"

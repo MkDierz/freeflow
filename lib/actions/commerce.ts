@@ -22,7 +22,7 @@ import {
   updateOrderTaskStatus,
   verifyOrderPayment,
 } from "@/lib/commerce/orders"
-import type { ActionResult } from "@/lib/posts"
+import type { ActionResult } from "@/lib/posts/mutations"
 
 export async function upsertOfferingAction(
   input: unknown,

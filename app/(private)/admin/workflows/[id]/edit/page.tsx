@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 
 import { SiteHeader } from "@/components/site-header"
 import { WorkflowTemplateForm } from "@/components/workflow-template-form"
-import { requireCommerceFeature } from "@/lib/auth-session"
+import { requireCommerceFeature } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 import { getWorkflowTemplateForEdit } from "@/lib/commerce/workflow-templates"
 

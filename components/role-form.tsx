@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom"
 import Link from "next/link"
 
 import { createRole, updateRole } from "@/lib/actions/roles"
-import type { ActionResult } from "@/lib/posts"
+import type { ActionResult } from "@/lib/posts/mutations"
 import type { Feature } from "@prisma/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"

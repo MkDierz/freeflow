@@ -28,7 +28,7 @@ import type {
   BlogPostsQuery,
   PagedResult,
   TagOption,
-} from "@/lib/admin-blog-data"
+} from "@/lib/posts/admin"
 import { buildTableHref, type RawSearchParams } from "@/lib/table-query"
 
 function formatDate(value: string | null) {

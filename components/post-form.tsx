@@ -7,7 +7,7 @@ import { useFormStatus } from "react-dom"
 
 import { createPostForm } from "@/lib/actions/posts"
 import { updatePostForm } from "@/lib/actions/posts"
-import type { ActionResult } from "@/lib/posts"
+import type { ActionResult } from "@/lib/posts/mutations"
 import { slugify } from "@/lib/content"
 import { RichTextEditor } from "@/components/rich-text-editor"
 import { UploadCoverButton } from "@/components/upload-cover-button"

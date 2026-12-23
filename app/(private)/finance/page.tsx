@@ -8,7 +8,7 @@ import { TransactionSummary } from "@/components/finance/transaction-summary"
 import { WalletCard } from "@/components/finance/wallet-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { requireFinanceFeature } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth/session"
 import type { FinanceScope } from "@/lib/finance/ledger"
 import {
   getFinanceMonthlySummary,

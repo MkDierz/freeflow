@@ -10,7 +10,7 @@ import {
   getPublishedPosts,
   getPublishedTagOptions,
   parsePublicPostsQuery,
-} from "@/lib/public-posts"
+} from "@/lib/posts/public"
 import { toURLSearchParams, type RawSearchParams } from "@/lib/table-query"
 
 export const metadata: Metadata = {

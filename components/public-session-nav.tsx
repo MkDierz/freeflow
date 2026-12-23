@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
-import { getPublicSession } from "@/lib/auth-session"
+import { getPublicSession } from "@/lib/auth/session"
 
 /**
  * Server-side session check for the public header: the Dashboard/Login CTA

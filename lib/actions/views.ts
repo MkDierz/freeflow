@@ -1,6 +1,6 @@
 "use server"
 
-import { dateKeyToDbDate, getDateKey } from "@/lib/analytics"
+import { dateKeyToDbDate, getDateKey } from "@/lib/analytics/views"
 import { prisma } from "@/lib/db"
 
 const VISITOR_ID_PATTERN =

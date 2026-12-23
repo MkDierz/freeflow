@@ -1,7 +1,7 @@
 import { RoleForm } from "@/components/role-form"
 import { SiteHeader } from "@/components/site-header"
-import { requireFeature } from "@/lib/auth-session"
-import { getFeatureOptions } from "@/lib/roles"
+import { requireFeature } from "@/lib/auth/session"
+import { getFeatureOptions } from "@/lib/access/roles"
 
 export default async function NewRolePage() {
   await requireFeature("roles")

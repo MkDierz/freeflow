@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { requireSession } from "@/lib/auth-session"
+import { requireSession } from "@/lib/auth/session"
 import { getClientOrders } from "@/lib/commerce/queries"
 import { formatMoney } from "@/lib/finance/money"
 import { formatDateTimeInSiteTimeZone } from "@/lib/finance/time"

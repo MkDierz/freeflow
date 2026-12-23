@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { requireFeature } from "@/lib/auth-session"
+import { requireFeature } from "@/lib/auth/session"
 import { getSettingsFormData } from "@/lib/commerce/queries"
 import { prisma } from "@/lib/db"
 

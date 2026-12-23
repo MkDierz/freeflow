@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { requireSession } from "@/lib/auth-session"
+import { requireSession } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 
 export type ProfileActionResult =

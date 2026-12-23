@@ -10,7 +10,7 @@ import {
 } from "@/components/table-query-controls"
 import { Badge } from "@/components/ui/badge"
 import { SiteHeader } from "@/components/site-header"
-import { requirePlatformAdmin } from "@/lib/auth-session"
+import { requirePlatformAdmin } from "@/lib/auth/session"
 import {
   getFeatureManagement,
   type FeatureManagementQuery,

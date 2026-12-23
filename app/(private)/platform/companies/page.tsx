@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { requirePlatformAdmin } from "@/lib/auth-session"
+import { requirePlatformAdmin } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 
 export default async function PlatformCompaniesPage() {

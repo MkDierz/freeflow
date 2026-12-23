@@ -1,6 +1,6 @@
 import { PostForm } from "@/components/post-form"
 import { SiteHeader } from "@/components/site-header"
-import { requireWriterFeature } from "@/lib/auth-session"
+import { requireWriterFeature } from "@/lib/auth/session"
 
 export default async function NewPostPage() {
   await requireWriterFeature("posts")

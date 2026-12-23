@@ -1,7 +1,7 @@
 import { TagsTable } from "@/components/tags-table"
 import { SiteHeader } from "@/components/site-header"
-import { requireWriterFeature } from "@/lib/auth-session"
-import { getTags, parseTagsQuery } from "@/lib/admin-blog-data"
+import { requireWriterFeature } from "@/lib/auth/session"
+import { getTags, parseTagsQuery } from "@/lib/posts/admin"
 import { toURLSearchParams, type RawSearchParams } from "@/lib/table-query"
 
 export default async function AdminTagsPage({

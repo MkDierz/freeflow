@@ -14,7 +14,7 @@ import { UserDisabledToggle } from "@/components/user-disabled-toggle"
 import { UserRolesEditor } from "@/components/user-roles-editor"
 import { Badge } from "@/components/ui/badge"
 import { SiteHeader } from "@/components/site-header"
-import { requireFeature } from "@/lib/auth-session"
+import { requireFeature } from "@/lib/auth/session"
 import type { RawSearchParams } from "@/lib/table-query"
 import {
   readEnum,
@@ -29,7 +29,7 @@ import {
   type UserManagementQuery,
   type UserManagementRow,
   type UserManagementSort,
-} from "@/lib/user-management"
+} from "@/lib/access/users"
 
 const SORT_KEYS = [
   "name",

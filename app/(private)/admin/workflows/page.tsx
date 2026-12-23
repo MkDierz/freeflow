@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { requireCommerceFeature } from "@/lib/auth-session"
+import { requireCommerceFeature } from "@/lib/auth/session"
 import { getWorkflowTemplates } from "@/lib/commerce/workflow-templates"
 
 export default async function AdminWorkflowsPage() {

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { requireSession } from "@/lib/auth-session"
+import { requireSession } from "@/lib/auth/session"
 
 export default async function ClientLayout({
   children,

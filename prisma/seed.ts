@@ -1,5 +1,5 @@
-import { auth } from "../lib/auth"
-import { provisionCompanyRoles } from "../lib/companies"
+import { auth } from "../lib/auth/server"
+import { provisionCompanyRoles } from "../lib/companies/companies"
 import { prisma } from "../lib/db"
 import { ensureFinanceSetup, type FinanceScope } from "../lib/finance/ledger"
 import { categoryNameKey } from "../lib/finance/normalize"

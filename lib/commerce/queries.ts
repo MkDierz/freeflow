@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client"
 
 import { prisma } from "@/lib/db"
 import { toMoneyString } from "@/lib/finance/money"
-import type { PagedResult } from "@/lib/admin-blog-data"
+import type { PagedResult } from "@/lib/posts/admin"
 import {
   readEnum,
   readPageSize,

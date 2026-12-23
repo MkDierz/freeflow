@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { ANALYTICS_RANGES, type DailyViewsResult } from "@/lib/analytics"
+import { ANALYTICS_RANGES, type DailyViewsResult } from "@/lib/analytics/views"
 import { cn } from "@/lib/utils"
 
 function formatDay(dateKey: string) {

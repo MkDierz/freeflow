@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client"
 
 import { slugify } from "@/lib/content"
 import { prisma } from "@/lib/db"
-import { getPostAuthorName } from "@/lib/post-author"
+import { getPostAuthorName } from "@/lib/posts/author"
 import {
   readPositiveInteger,
   readString,

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation"
 
 import { ProfileForm } from "@/components/profile-form"
 import { SiteHeader } from "@/components/site-header"
-import { requireSession } from "@/lib/auth-session"
+import { requireSession } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 
 export default async function ProfilePage() {

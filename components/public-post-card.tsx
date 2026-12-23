@@ -3,7 +3,7 @@ import Link from "next/link"
 import { FileTextIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import type { PublicPostCardData } from "@/lib/public-posts"
+import type { PublicPostCardData } from "@/lib/posts/public"
 
 function formatDate(value: string | null) {
   if (!value) return null

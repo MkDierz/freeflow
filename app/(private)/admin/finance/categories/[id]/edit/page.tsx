@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { MasterCategoryForm } from "@/components/finance/master-category-form"
 import { SiteHeader } from "@/components/site-header"
 import { Badge } from "@/components/ui/badge"
-import { requireFeature } from "@/lib/auth-session"
+import { requireFeature } from "@/lib/auth/session"
 import { RESERVED_SYSTEM_CATEGORY_NAMES } from "@/lib/finance/normalize"
 import {
   getMasterCategoryForEdit,

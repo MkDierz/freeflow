@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
-import type { PublicPostTag } from "@/lib/public-posts"
+import type { PublicPostTag } from "@/lib/posts/public"
 
 export function PublicPostFilters({
   tagOptions,

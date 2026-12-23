@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 
 import { CreateCompanyForm } from "@/components/create-company-form"
 import { SiteHeader } from "@/components/site-header"
-import { getTenantContext, requireSession } from "@/lib/auth-session"
+import { getTenantContext, requireSession } from "@/lib/auth/session"
 
 export default async function OnboardingPage() {
   await requireSession()

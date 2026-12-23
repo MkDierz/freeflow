@@ -8,15 +8,15 @@ import { ArrowLeftIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { PostViewTracker } from "@/components/post-view-tracker"
 import { ArticleJsonLd } from "@/components/seo/article-json-ld"
-import { companyDisplayName, resolveCompanyBlog } from "@/lib/company-blog"
+import { companyDisplayName, resolveCompanyBlog } from "@/lib/companies/blog"
 import { sanitizeRichText } from "@/lib/content"
 import { coverGradient, socialCoverUrl } from "@/lib/cover-palette"
-import { getPostAuthorName } from "@/lib/post-author"
+import { getPostAuthorName } from "@/lib/posts/author"
 import {
   DEFAULT_COMPANY_SLUG,
   getPublishedPostBySlug,
   getPublishedPostSlugs,
-} from "@/lib/public-posts"
+} from "@/lib/posts/public"
 import { absoluteUrl, getSiteUrl } from "@/lib/site"
 
 type PageProps = { params: Promise<{ slug: string; postSlug: string }> }

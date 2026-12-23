@@ -14,7 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { requireSession } from "@/lib/auth-session"
+import { requireSession } from "@/lib/auth/session"
 import { getClientOrder } from "@/lib/commerce/queries"
 import { prisma } from "@/lib/db"
 import { formatMoney } from "@/lib/finance/money"

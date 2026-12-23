@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { MasterTagForm } from "@/components/finance/master-tag-form"
 import { SiteHeader } from "@/components/site-header"
 import { Badge } from "@/components/ui/badge"
-import { requireFeature } from "@/lib/auth-session"
+import { requireFeature } from "@/lib/auth/session"
 import { getMasterFinanceTagForEdit } from "@/lib/finance/queries"
 
 export default async function EditMasterFinanceTagPage({

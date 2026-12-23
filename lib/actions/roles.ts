@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache"
 import type { Prisma } from "@prisma/client"
 
-import { requireFeature } from "@/lib/auth-session"
+import { requireFeature } from "@/lib/auth/session"
 import { slugify } from "@/lib/content"
 import { prisma } from "@/lib/db"
-import type { ActionResult } from "@/lib/posts"
+import type { ActionResult } from "@/lib/posts/mutations"
 import { normalizeRoleInput, roleInputSchema } from "@/lib/validations/role"
 
 function safeError(

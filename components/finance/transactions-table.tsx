@@ -29,7 +29,7 @@ import type {
   FinanceTransactionsQuery,
 } from "@/lib/finance/queries"
 import { formatDateTimeInSiteTimeZone } from "@/lib/finance/time"
-import type { PagedResult } from "@/lib/admin-blog-data"
+import type { PagedResult } from "@/lib/posts/admin"
 import { buildTableHref, type RawSearchParams } from "@/lib/table-query"
 
 const TYPE_LABELS: Record<string, string> = {

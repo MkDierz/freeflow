@@ -1,9 +1,9 @@
 "use server"
 
-import { createPost as createPostMutation } from "@/lib/posts"
-import { updatePost as updatePostMutation } from "@/lib/posts"
-import { deletePost as deletePostMutation } from "@/lib/posts"
-import type { ActionResult } from "@/lib/posts"
+import { createPost as createPostMutation } from "@/lib/posts/mutations"
+import { updatePost as updatePostMutation } from "@/lib/posts/mutations"
+import { deletePost as deletePostMutation } from "@/lib/posts/mutations"
+import type { ActionResult } from "@/lib/posts/mutations"
 
 export async function deletePost(id: string): Promise<ActionResult> {
   return deletePostMutation(id)

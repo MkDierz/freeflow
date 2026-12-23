@@ -9,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { getPublicCompanyBlogs } from "@/lib/public-posts"
+import { getPublicCompanyBlogs } from "@/lib/posts/public"
 
 export const metadata: Metadata = {
   title: "Companies",

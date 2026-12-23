@@ -4,7 +4,7 @@ import { OfferingsTable } from "@/components/offerings-table"
 import { SiteHeader } from "@/components/site-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { getOfferings, parseOfferingsQuery } from "@/lib/commerce/queries"
-import { requireCommerceFeature } from "@/lib/auth-session"
+import { requireCommerceFeature } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 import { toURLSearchParams, type RawSearchParams } from "@/lib/table-query"
 

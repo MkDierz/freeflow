@@ -1,8 +1,8 @@
 import { headers } from "next/headers"
 
-import { auth } from "@/lib/auth"
+import { auth } from "@/lib/auth/server"
 import { prisma } from "@/lib/db"
-import { getCompanyBySlug } from "@/lib/public-posts"
+import { getCompanyBySlug } from "@/lib/posts/public"
 
 export type CompanyBlog = {
   id: string

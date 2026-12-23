@@ -1,6 +1,6 @@
 import { TagForm } from "@/components/tag-form"
 import { SiteHeader } from "@/components/site-header"
-import { requireWriterFeature } from "@/lib/auth-session"
+import { requireWriterFeature } from "@/lib/auth/session"
 
 export default async function NewTagPage() {
   await requireWriterFeature("tags")

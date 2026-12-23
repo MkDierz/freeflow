@@ -7,13 +7,13 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { PublicPostCard } from "@/components/public-post-card"
 import { PublicPostFilters } from "@/components/public-post-filters"
 import { Button } from "@/components/ui/button"
-import { companyDisplayName, resolveCompanyBlog } from "@/lib/company-blog"
+import { companyDisplayName, resolveCompanyBlog } from "@/lib/companies/blog"
 import { resolveCompanyStore } from "@/lib/commerce/queries"
 import {
   getPublishedPosts,
   getPublishedTagOptions,
   parsePublicPostsQuery,
-} from "@/lib/public-posts"
+} from "@/lib/posts/public"
 import { toURLSearchParams, type RawSearchParams } from "@/lib/table-query"
 
 type PageProps = {

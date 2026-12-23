@@ -1,6 +1,6 @@
 import { revalidatePath } from "next/cache"
 
-import { requireCommerceFeature, requireFeature } from "@/lib/auth-session"
+import { requireCommerceFeature, requireFeature } from "@/lib/auth/session"
 import { slugify } from "@/lib/content"
 import { prisma } from "@/lib/db"
 import { FinanceError } from "@/lib/finance/errors"
@@ -8,7 +8,7 @@ import { assertPositive, assertScale, parseMoney } from "@/lib/finance/money"
 import { CommerceError } from "@/lib/commerce/errors"
 import { validateWorkflowGraph } from "@/lib/commerce/workflow"
 import { deleteStoredObject } from "@/lib/storage"
-import type { ActionResult } from "@/lib/posts"
+import type { ActionResult } from "@/lib/posts/mutations"
 import {
   commerceSettingsInputSchema,
   normalizeOfferingInput,

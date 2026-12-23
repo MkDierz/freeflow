@@ -25,7 +25,7 @@ import type {
   CurrenciesQuery,
   FinanceCurrencyAdminRow,
 } from "@/lib/finance/queries"
-import type { PagedResult } from "@/lib/admin-blog-data"
+import type { PagedResult } from "@/lib/posts/admin"
 import type { RawSearchParams } from "@/lib/table-query"
 
 function formatDate(value: string) {

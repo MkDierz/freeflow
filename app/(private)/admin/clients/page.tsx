@@ -12,7 +12,7 @@ import {
   type TableFilterField,
 } from "@/components/table-query-controls"
 import { Badge } from "@/components/ui/badge"
-import { requireCommerceFeature } from "@/lib/auth-session"
+import { requireCommerceFeature } from "@/lib/auth/session"
 import { getClients, type ClientRow } from "@/lib/commerce/queries"
 import {
   readPageSize,

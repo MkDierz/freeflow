@@ -4,7 +4,7 @@ import { TransactionForm } from "@/components/finance/transaction-form"
 import { SiteHeader } from "@/components/site-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { requireFinanceFeature } from "@/lib/auth-session"
+import { requireFinanceFeature } from "@/lib/auth/session"
 import {
   buildVisibleCategoryTree,
   getFinanceWallets,

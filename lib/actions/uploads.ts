@@ -2,7 +2,7 @@
 
 import sharp from "sharp"
 
-import { requireCommerceFeature, requireFeature } from "@/lib/auth-session"
+import { requireCommerceFeature, requireFeature } from "@/lib/auth/session"
 import { putCoverImage, uploadMaxBytes } from "@/lib/storage"
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])

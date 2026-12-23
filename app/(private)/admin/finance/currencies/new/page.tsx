@@ -1,6 +1,6 @@
 import { CurrencyForm } from "@/components/finance/currency-form"
 import { SiteHeader } from "@/components/site-header"
-import { requirePlatformAdmin } from "@/lib/auth-session"
+import { requirePlatformAdmin } from "@/lib/auth/session"
 
 export default async function NewCurrencyPage() {
   await requirePlatformAdmin()

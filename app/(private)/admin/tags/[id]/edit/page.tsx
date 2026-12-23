@@ -2,8 +2,8 @@ import { notFound } from "next/navigation"
 
 import { TagForm } from "@/components/tag-form"
 import { SiteHeader } from "@/components/site-header"
-import { requireWriterFeature } from "@/lib/auth-session"
-import { getTagForEdit } from "@/lib/tags"
+import { requireWriterFeature } from "@/lib/auth/session"
+import { getTagForEdit } from "@/lib/posts/tags"
 
 export default async function EditTagPage({
   params,

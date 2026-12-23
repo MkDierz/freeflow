@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og"
 
 import { coverPalette } from "@/lib/cover-palette"
-import { resolveCompanyBlog } from "@/lib/company-blog"
+import { resolveCompanyBlog } from "@/lib/companies/blog"
 import { prisma } from "@/lib/db"
 
 /**

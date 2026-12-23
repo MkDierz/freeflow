@@ -21,7 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import type { PagedResult, TagRow, TagsQuery } from "@/lib/admin-blog-data"
+import type { PagedResult, TagRow, TagsQuery } from "@/lib/posts/admin"
 import { buildTableHref, type RawSearchParams } from "@/lib/table-query"
 
 function formatDate(value: string | null) {

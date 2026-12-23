@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client"
 import { revalidatePath } from "next/cache"
 
-import { requireWriterFeature } from "@/lib/auth-session"
+import { requireWriterFeature } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 import { deleteStoredObject } from "@/lib/storage"
 import { slugify } from "@/lib/content"

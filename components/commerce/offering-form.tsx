@@ -246,31 +246,31 @@ export function OfferingForm({
 
   const sections = [
     {
-      id: "offering-details",
+      id: "section-details",
       label: "Details",
       icon: <FileTextIcon className="size-4" />,
     },
     {
-      id: "offering-cover",
+      id: "section-cover",
       label: "Cover image",
       icon: <ImageIcon className="size-4" />,
     },
     {
-      id: "offering-price",
+      id: "section-price",
       label: "Price & processing",
       icon: <CoinsIcon className="size-4" />,
     },
     ...(type === "BUNDLE"
       ? [
           {
-            id: "offering-bundle",
+            id: "section-bundle",
             label: "Bundle components",
             icon: <LayersIcon className="size-4" />,
           },
         ]
       : []),
     {
-      id: "offering-workflow",
+      id: "section-workflow",
       label: "Workflow",
       icon: <WorkflowIcon className="size-4" />,
     },
@@ -279,7 +279,7 @@ export function OfferingForm({
   return (
     <div className="flex flex-col gap-4">
       <FormSections sections={sections}>
-        <FormSection id="offering-details" title="Details">
+        <FormSection id="section-details" title="Details">
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
@@ -363,7 +363,7 @@ export function OfferingForm({
           </FieldGroup>
         </FormSection>
 
-        <FormSection id="offering-cover" title="Cover image">
+        <FormSection id="section-cover" title="Cover image">
           <div className="grid gap-4 md:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="offering-cover">Cover image</FieldLabel>
@@ -398,7 +398,7 @@ export function OfferingForm({
           </div>
         </FormSection>
 
-        <FormSection id="offering-price" title="Price &amp; processing">
+        <FormSection id="section-price" title="Price &amp; processing">
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
@@ -496,7 +496,7 @@ export function OfferingForm({
         </FormSection>
 
         {type === "BUNDLE" ? (
-          <FormSection id="offering-bundle" title="Bundle components">
+          <FormSection id="section-bundle" title="Bundle components">
             <div className="flex flex-col gap-2">
               {componentOptions.length ? (
                 componentOptions.map((c) => (
@@ -529,7 +529,7 @@ export function OfferingForm({
           </FormSection>
         ) : null}
 
-        <FormSection id="offering-workflow" title="Workflow">
+        <FormSection id="section-workflow" title="Workflow">
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <Button

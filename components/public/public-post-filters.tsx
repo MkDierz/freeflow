@@ -2,16 +2,19 @@
 
 import { useEffect, useRef, useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ChevronDownIcon, Loader2Icon, TagsIcon, XIcon } from "lucide-react"
+import { Loader2Icon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox"
 import { Input } from "@/components/ui/input"
 import type { PublicPostTag } from "@/lib/posts/public"
 
@@ -129,39 +132,42 @@ export function PublicPostFilters({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-9"
-                disabled={isPending}
-              >
-                <TagsIcon aria-hidden="true" data-icon="inline-start" />
-                Tags
-                <ChevronDownIcon aria-hidden="true" data-icon="inline-end" />
-              </Button>
-            }
-          />
-          <DropdownMenuContent
-            align="start"
-            className="max-h-80 w-56 overflow-y-auto"
-          >
-            <DropdownMenuGroup>
-              {tagOptions.map((tag) => (
-                <DropdownMenuCheckboxItem
-                  key={tag.slug}
-                  checked={selectedTags.includes(tag.slug)}
-                  onCheckedChange={(checked) => toggleTag(tag.slug, checked)}
-                >
-                  {tag.name}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Combobox<string, true, { value: string; label: string }>
+          multiple
+          items={tagOptions.map((tag) => ({
+            value: tag.slug,
+            label: tag.name,
+          }))}
+          value={selectedTags}
+          onValueChange={setTags}
+          itemToStringLabel={(value) => tagLabels.get(value) ?? value}
+          filter={(item, query) =>
+            item.label.toLowerCase().includes(query.trim().toLowerCase())
+          }
+        >
+          <ComboboxChips className="h-9 max-w-xs min-w-44">
+            <ComboboxChipsInput
+              placeholder="Filter by tags…"
+              aria-label="Filter by tags"
+              disabled={isPending}
+            />
+            {selectedTags.map((slug) => (
+              <ComboboxChip key={slug}>
+                {tagLabels.get(slug) ?? slug}
+              </ComboboxChip>
+            ))}
+          </ComboboxChips>
+          <ComboboxContent>
+            <ComboboxEmpty>No tags found.</ComboboxEmpty>
+            <ComboboxList>
+              {(item: { value: string; label: string }) => (
+                <ComboboxItem key={item.value} value={item.value}>
+                  {item.label}
+                </ComboboxItem>
+              )}
+            </ComboboxList>
+          </ComboboxContent>
+        </Combobox>
 
         <form
           className="ml-auto min-w-0 flex-1 sm:max-w-64"

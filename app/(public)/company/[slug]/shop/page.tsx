@@ -3,8 +3,8 @@ import { headers } from "next/headers"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
+import { ShopFilters } from "@/components/public/shop-filters"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { auth } from "@/lib/auth/server"
 import {
   getPublicOfferings,
@@ -59,8 +59,6 @@ export default async function CompanyShopPage({
   )
   const offerings = await getPublicOfferings(store.id, query, type)
   const displayName = storeDisplayName(store)
-  const selectClass =
-    "flex h-9 rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 md:py-12 lg:px-6">
@@ -92,29 +90,7 @@ export default async function CompanyShopPage({
         </div>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          Search
-          <input
-            name="query"
-            defaultValue={query}
-            placeholder="Search offerings…"
-            className="h-9 w-64 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Type
-          <select name="type" defaultValue={type} className={selectClass}>
-            <option value="all">All types</option>
-            <option value="PRODUCT">Products</option>
-            <option value="SERVICE">Services</option>
-            <option value="BUNDLE">Bundles</option>
-          </select>
-        </label>
-        <Button type="submit" variant="outline">
-          Search
-        </Button>
-      </form>
+      <ShopFilters query={query} type={type} />
 
       {offerings.length ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -33,6 +33,7 @@ export function FieldCombobox({
   options,
   placeholder = "Select…",
   disabled,
+  "aria-label": ariaLabel,
   "aria-invalid": ariaInvalid,
   className,
 }: {
@@ -44,6 +45,7 @@ export function FieldCombobox({
   options: readonly ComboboxOption[]
   placeholder?: string
   disabled?: boolean
+  "aria-label"?: string
   "aria-invalid"?: boolean | "true" | "false"
   className?: string
 }) {
@@ -78,6 +80,7 @@ export function FieldCombobox({
     >
       <ComboboxInput
         id={id}
+        aria-label={ariaLabel}
         placeholder={current ? undefined : placeholder}
         aria-invalid={ariaInvalid}
         disabled={disabled}

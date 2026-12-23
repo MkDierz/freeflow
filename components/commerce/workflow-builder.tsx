@@ -3,6 +3,7 @@
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
 import { slugify } from "@/lib/content"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -50,9 +51,6 @@ const KIND_OPTIONS = [
   { value: "REVERT", label: "Revert" },
   { value: "CUSTOM", label: "Custom" },
 ] as const
-
-export const workflowSelectClass =
-  "flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
 
 function uniqueKey(base: string, taken: Set<string>) {
   const root = slugify(base) || "step"
@@ -256,23 +254,16 @@ export function WorkflowBuilder({
             </Field>
             <Field>
               <FieldLabel>Who acts on this step?</FieldLabel>
-              <select
-                className={workflowSelectClass}
+              <FieldCombobox
+                options={ACTOR_OPTIONS}
                 value={step.actorType}
-                onChange={(e) =>
+                onChange={(next) =>
                   updateStep(index, {
-                    actorType: e.target
-                      .value as WorkflowBuilderStep["actorType"],
+                    actorType: next as WorkflowBuilderStep["actorType"],
                   })
                 }
                 disabled={disabled}
-              >
-                {ACTOR_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              />
             </Field>
             <Field>
               <FieldLabel>Estimated minutes (optional)</FieldLabel>
@@ -362,40 +353,29 @@ export function WorkflowBuilder({
           >
             <Field>
               <FieldLabel>From</FieldLabel>
-              <select
-                className={workflowSelectClass}
+              <FieldCombobox
+                options={steps.map((s) => ({
+                  value: s.key,
+                  label: s.name,
+                }))}
                 value={t.fromKey}
-                onChange={(e) =>
-                  updateTransition(index, { fromKey: e.target.value })
-                }
+                onChange={(next) => updateTransition(index, { fromKey: next })}
                 disabled={disabled}
-              >
-                {steps.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+              />
             </Field>
             <Field>
               <FieldLabel>To</FieldLabel>
-              <select
-                className={workflowSelectClass}
+              <FieldCombobox
+                options={[
+                  { value: "", label: "Complete order" },
+                  ...steps.map((s) => ({ value: s.key, label: s.name })),
+                ]}
                 value={t.toKey ?? ""}
-                onChange={(e) =>
-                  updateTransition(index, {
-                    toKey: e.target.value || null,
-                  })
+                onChange={(next) =>
+                  updateTransition(index, { toKey: next || null })
                 }
                 disabled={disabled}
-              >
-                <option value="">Complete order</option>
-                {steps.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+              />
             </Field>
             <Field>
               <FieldLabel>Label / kind</FieldLabel>
@@ -408,23 +388,16 @@ export function WorkflowBuilder({
                   disabled={disabled}
                   placeholder="Approve"
                 />
-                <select
-                  className={workflowSelectClass}
+                <FieldCombobox
+                  options={KIND_OPTIONS}
                   value={t.kind}
-                  onChange={(e) =>
+                  onChange={(next) =>
                     updateTransition(index, {
-                      kind: e.target.value as WorkflowBuilderTransition["kind"],
+                      kind: next as WorkflowBuilderTransition["kind"],
                     })
                   }
                   disabled={disabled}
-                  aria-label="Transition kind"
-                >
-                  {KIND_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
               <label className="mt-2 flex items-center gap-2 text-sm">
                 <Checkbox

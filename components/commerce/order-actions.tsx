@@ -17,16 +17,12 @@ import {
   updateOrderTaskStatusAction,
   verifyOrderPaymentAction,
 } from "@/lib/actions/commerce"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-
-const selectClass =
-  "flex h-9 w-full rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
-const compactSelectClass =
-  "flex h-8 rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
 
 function useAction() {
   const router = useRouter()
@@ -119,20 +115,18 @@ export function WorkflowTransitionForm({
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor={`transition-${actor}`}>{actorLabel}</FieldLabel>
-          <select
+          <FieldCombobox
             id={`transition-${actor}`}
-            className={selectClass}
+            options={transitions.map((t) => ({
+              value: t.id,
+              label: t.toName
+                ? `${t.label} → ${t.toName}`
+                : `${t.label} (complete order)`,
+            }))}
             value={transitionId}
-            onChange={(e) => setTransitionId(e.target.value)}
+            onChange={setTransitionId}
             disabled={isPending}
-          >
-            {transitions.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-                {t.toName ? ` → ${t.toName}` : " (complete order)"}
-              </option>
-            ))}
-          </select>
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor={`transition-note-${actor}`}>
@@ -182,27 +176,23 @@ export function OrderManagerAssign({
   const [current, setCurrent] = useState(value ?? "")
   return (
     <div className="flex flex-col gap-2">
-      <select
+      <FieldCombobox
         aria-label="Project manager"
-        className={selectClass}
+        options={[
+          { value: "", label: "Unassigned" },
+          ...members.map((m) => ({ value: m.id, label: m.label })),
+        ]}
         value={current}
         disabled={isPending}
-        onChange={(e) => {
-          setCurrent(e.target.value)
+        onChange={(next) => {
+          setCurrent(next)
           run(() =>
             assignOrderManagerAction(orderId, {
-              projectManagerMembershipId: e.target.value || null,
+              projectManagerMembershipId: next || null,
             })
           )
         }}
-      >
-        <option value="">Unassigned</option>
-        {members.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.label}
-          </option>
-        ))}
-      </select>
+      />
       <Feedback error={error} saved={false} />
     </div>
   )
@@ -223,25 +213,20 @@ export function StepAssigneeSelect({
   const [current, setCurrent] = useState(value ?? "")
   return (
     <div className="flex flex-col gap-1">
-      <select
+      <FieldCombobox
         aria-label="Step assignee"
-        className={compactSelectClass}
+        options={[
+          { value: "", label: "Unassigned" },
+          ...members.map((m) => ({ value: m.id, label: m.label })),
+        ]}
         value={current}
         disabled={isPending}
-        onChange={(e) => {
-          setCurrent(e.target.value)
-          run(() =>
-            assignOrderStepAction(orderId, stepId, e.target.value || null)
-          )
+        className="w-40"
+        onChange={(next) => {
+          setCurrent(next)
+          run(() => assignOrderStepAction(orderId, stepId, next || null))
         }}
-      >
-        <option value="">Unassigned</option>
-        {members.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.label}
-          </option>
-        ))}
-      </select>
+      />
       <Feedback error={error} saved={false} />
     </div>
   )
@@ -260,23 +245,20 @@ export function TaskAssigneeSelect({
   const [current, setCurrent] = useState(value ?? "")
   return (
     <div className="flex flex-col gap-1">
-      <select
+      <FieldCombobox
         aria-label="Task assignee"
-        className={compactSelectClass}
+        options={[
+          { value: "", label: "Unassigned" },
+          ...members.map((m) => ({ value: m.id, label: m.label })),
+        ]}
         value={current}
         disabled={isPending}
-        onChange={(e) => {
-          setCurrent(e.target.value)
-          run(() => assignOrderTaskAction(taskId, e.target.value || null))
+        className="w-40"
+        onChange={(next) => {
+          setCurrent(next)
+          run(() => assignOrderTaskAction(taskId, next || null))
         }}
-      >
-        <option value="">Unassigned</option>
-        {members.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.label}
-          </option>
-        ))}
-      </select>
+      />
       <Feedback error={error} saved={false} />
     </div>
   )
@@ -293,24 +275,19 @@ export function TaskStatusSelect({
   const [current, setCurrent] = useState(status)
   return (
     <div className="flex flex-col gap-1">
-      <select
+      <FieldCombobox
         aria-label="Task status"
-        className={compactSelectClass}
+        options={["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"].map(
+          (s) => ({ value: s, label: s.replace("_", " ") })
+        )}
         value={current}
         disabled={isPending}
-        onChange={(e) => {
-          setCurrent(e.target.value)
-          run(() =>
-            updateOrderTaskStatusAction(taskId, { status: e.target.value })
-          )
+        className="w-36"
+        onChange={(next) => {
+          setCurrent(next)
+          run(() => updateOrderTaskStatusAction(taskId, { status: next }))
         }}
-      >
-        {["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"].map((s) => (
-          <option key={s} value={s}>
-            {s.replace("_", " ")}
-          </option>
-        ))}
-      </select>
+      />
       <Feedback error={error} saved={false} />
     </div>
   )
@@ -379,70 +356,55 @@ export function CreateTaskForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="task-step">Workflow step</FieldLabel>
-            <select
+            <FieldCombobox
               id="task-step"
-              className={selectClass}
+              options={[
+                { value: "", label: "General order task" },
+                ...steps.map((s) => ({ value: s.id, label: s.label })),
+              ]}
               value={stepId}
-              onChange={(e) => setStepId(e.target.value)}
+              onChange={setStepId}
               disabled={isPending}
-            >
-              <option value="">General order task</option>
-              {steps.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor="task-parent">Subtask of</FieldLabel>
-            <select
+            <FieldCombobox
               id="task-parent"
-              className={selectClass}
+              options={[
+                { value: "", label: "None (top-level task)" },
+                ...parents.map((p) => ({ value: p.id, label: p.label })),
+              ]}
               value={parentId}
-              onChange={(e) => setParentId(e.target.value)}
+              onChange={setParentId}
               disabled={isPending}
-            >
-              <option value="">None (top-level task)</option>
-              {parents.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor="task-assignee">Assignee</FieldLabel>
-            <select
+            <FieldCombobox
               id="task-assignee"
-              className={selectClass}
+              options={[
+                { value: "", label: "Unassigned" },
+                ...members.map((m) => ({ value: m.id, label: m.label })),
+              ]}
               value={assignee}
-              onChange={(e) => setAssignee(e.target.value)}
+              onChange={setAssignee}
               disabled={isPending}
-            >
-              <option value="">Unassigned</option>
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor="task-priority">Priority</FieldLabel>
-            <select
+            <FieldCombobox
               id="task-priority"
-              className={selectClass}
+              options={["LOW", "NORMAL", "HIGH", "URGENT"].map((p) => ({
+                value: p,
+                label: p,
+              }))}
               value={priority}
-              onChange={(e) => setPriority(e.target.value)}
+              onChange={setPriority}
               disabled={isPending}
-            >
-              {["LOW", "NORMAL", "HIGH", "URGENT"].map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor="task-due">Due (site time)</FieldLabel>
@@ -539,40 +501,31 @@ export function PaymentVerifyForm({
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="verify-wallet">Wallet</FieldLabel>
-          <select
+          <FieldCombobox
             id="verify-wallet"
-            className={selectClass}
+            options={wallets.map((w) => ({
+              value: w.id,
+              label: w.isMain ? `${w.name} (main)` : w.name,
+            }))}
             value={walletId}
-            onChange={(e) => setWalletId(e.target.value)}
+            onChange={setWalletId}
             disabled={isPending}
-            required
-          >
-            {wallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-                {w.isMain ? " (main)" : ""}
-              </option>
-            ))}
-          </select>
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor="verify-category">
             Income category (blank = sales)
           </FieldLabel>
-          <select
+          <FieldCombobox
             id="verify-category"
-            className={selectClass}
+            options={[
+              { value: "", label: "sales (default)" },
+              ...categories.map((c) => ({ value: c.id, label: c.label })),
+            ]}
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
+            onChange={setCategoryId}
             disabled={isPending}
-          >
-            <option value="">sales (default)</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor="verify-occurred">

@@ -2,17 +2,11 @@
 
 import { useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Building2Icon, CheckIcon, ChevronsUpDownIcon } from "lucide-react"
+import { Building2Icon } from "lucide-react"
 
-import { setActiveCompany } from "@/lib/actions/companies"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { FieldCombobox } from "@/components/shared/field-combobox"
 import { SidebarMenuButton } from "@/components/ui/sidebar"
+import { setActiveCompany } from "@/lib/actions/companies"
 
 export type SwitcherCompany = { id: string; name: string; slug: string }
 
@@ -31,7 +25,7 @@ export function CompanySwitcher({
   if (!active) return null
 
   function switchTo(companyId: string) {
-    if (companyId === active.id || isPending) return
+    if (!companyId || companyId === active.id || isPending) return
     startTransition(async () => {
       const result = await setActiveCompany(companyId)
       if (result.ok) router.refresh()
@@ -48,34 +42,16 @@ export function CompanySwitcher({
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <SidebarMenuButton className="data-[slot=sidebar-menu-button]:p-1.5!" />
-        }
-      >
-        <Building2Icon className="size-4!" />
-        <span className="min-w-0 flex-1 truncate text-left text-sm font-medium">
-          {active.name}
-        </span>
-        <ChevronsUpDownIcon aria-hidden="true" className="size-4" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuGroup>
-          {companies.map((company) => (
-            <DropdownMenuItem
-              key={company.id}
-              onClick={() => switchTo(company.id)}
-              disabled={isPending}
-            >
-              <span className="min-w-0 flex-1 truncate">{company.name}</span>
-              {company.id === active.id ? (
-                <CheckIcon aria-hidden="true" className="size-4" />
-              ) : null}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <FieldCombobox
+      aria-label="Active company"
+      options={companies.map((company) => ({
+        value: company.id,
+        label: company.name,
+      }))}
+      value={active.id}
+      onChange={switchTo}
+      disabled={isPending}
+      className="w-full"
+    />
   )
 }

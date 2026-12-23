@@ -41,8 +41,8 @@ export function CompanySwitcher({
   if (companies.length <= 1) {
     return (
       <SidebarMenuButton className="data-[slot=sidebar-menu-button]:p-1.5!">
-        <Building2Icon className="size-5!" />
-        <span className="truncate text-base font-semibold">{active.name}</span>
+        <Building2Icon className="size-4!" />
+        <span className="truncate text-sm font-medium">{active.name}</span>
       </SidebarMenuButton>
     )
   }
@@ -54,8 +54,8 @@ export function CompanySwitcher({
           <SidebarMenuButton className="data-[slot=sidebar-menu-button]:p-1.5!" />
         }
       >
-        <Building2Icon className="size-5!" />
-        <span className="min-w-0 flex-1 truncate text-left text-base font-semibold">
+        <Building2Icon className="size-4!" />
+        <span className="min-w-0 flex-1 truncate text-left text-sm font-medium">
           {active.name}
         </span>
         <ChevronsUpDownIcon aria-hidden="true" className="size-4" />

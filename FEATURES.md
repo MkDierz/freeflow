@@ -39,7 +39,7 @@ Canonical term: **posts** (not "blog").
 
 ## Admin shell
 
-- **Sidebar** navigation built dynamically from the signed-in user's role features **within the active company**, grouped into labeled sections — Workspace (Dashboard), Content (Posts, Tags), Commerce (Offerings, Workflows, Orders, My Tasks, Clients), Finance (Overview, Categories, Tags), Access (Members, Roles, Company Settings) — plus a platform-only Platform section (Companies, Features, Currencies) for super admins. Collapsible/mobile sheet behavior. Header shows the active company with a workspace switcher.
+- **Sidebar** navigation built dynamically from the signed-in user's role features **within the active company**, grouped into labeled sections — Workspace (Dashboard), Content (Posts, Tags), Commerce (Offerings, Workflows, Orders, My Tasks, Clients), Finance (Overview, Categories, Tags), Access (Members, Roles, Company Settings) — plus a platform-only Platform section (Companies, Features, Currencies) for super admins. Collapsible/mobile sheet behavior. Sidebar header shows the Freeflow brand mark above the active company workspace switcher.
 - **Page headers** (`SiteHeader`) with title and optional right-side actions.
 - **Reusable server data tables** (`ServerDataTable`) used by Posts, Tags, Users, Roles, Features: server-side filtering/sorting/pagination, all state in URL query params (survives reload), page-size selector.
 

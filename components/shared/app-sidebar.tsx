@@ -2,6 +2,7 @@
 
 import * as React from "react"
 
+import { BrandMark } from "@/components/shared/brand-mark"
 import {
   CompanySwitcher,
   type SwitcherCompany,
@@ -32,6 +33,9 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
+        <div className="px-1 pt-1">
+          <BrandMark />
+        </div>
         <SidebarMenu>
           <SidebarMenuItem>
             <CompanySwitcher

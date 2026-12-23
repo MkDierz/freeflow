@@ -170,7 +170,7 @@ Company finance tracker, **shared by all members with the `finance` feature in t
 - **Better Auth** with Prisma adapter (`publicName` additional field), email/password.
 - **Seed** (`bun run db:seed`): feature catalog (incl. `offerings`/`orders`/`tasks`/`payments`), default `freeflow` company with cloned template roles (`admin`/`writter`/`finance`/`pm`/`worker`/`pm-worker`), admin user as platform super admin + company admin (password from `SEED_ADMIN_PASSWORD` when creating), sample post + tags in the default company, finance currencies (IDR default, USD, EUR), platform system category/tag templates, and the seed admin company's main wallet. Commerce starts disabled per company (store visibility `DISABLED`) until enabled in Company Settings.
 - **Views analytics**: lifetime per-post counts in `PostStat`; daily rollups in `PostDailyStat` (views + unique views per post per calendar day, `@db.Date` in `SITE_TIMEZONE`, default `Asia/Jakarta`). A view is recorded by the public post page tracker (30-minute per-slug client cooldown) with an anonymous `localStorage` visitor UUID validated server-side; uniqueness is claimed server-side via `PostVisitorDaily` (first visit per post per day), so uniques are 1 per browser id per post per day. Invalid/missing visitor ids still count as views but never as uniques. Daily history starts at deploy (lifetime `PostStat` totals include earlier views). Charts shown on the dashboard and each post's edit page.
-- **Theming**: light/dark via `next-themes`, Tailwind v4 semantic tokens.
+- **Theming**: light/dark via `next-themes`, Tailwind v4 semantic tokens with a deep pine green brand palette (primary buttons, focus rings, active sidebar item, green chart ramp).
 
 ## Not implemented (known gaps)
 

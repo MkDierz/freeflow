@@ -2,7 +2,7 @@
 
 Inventory of user-facing features currently in the codebase. **Update this file in the same change whenever a feature is added, removed, or renamed** (routes, labels, behaviors). For agent rules and invariants see `AGENTS.md`; for setup see `README.md`.
 
-Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs 308-redirect to posts equivalents.
+Canonical term: **posts** (not "blog").
 
 ## Public site
 
@@ -22,7 +22,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
   - Drafts and missing slugs return true 404s. `noIndex` posts remain reachable by URL but carry `noindex,nofollow` and are excluded from `/posts` and the sitemap.
 - **SEO**: per-post metadata (absolute `seoTitle` or title, `seoDescription` or excerpt, canonical override or `/post/[slug]`, robots from `noIndex`, Open Graph article + Twitter), escaped `BlogPosting` JSON-LD (`components/seo/article-json-ld.tsx`), Geist fonts, `metadataBase` from site URL env, `htmlLimitedBots` so metadata lands in the initial `<head>`.
 - **Generated title covers**: when a post/offering has **no** cover image, the on-page hero shows a deterministic gradient band with the title (posts) or a decorative gradient band (offerings), and `og:image`/JSON-LD fall back to a generated dev.to-style title cover (`/api/social-covers/post/[id]` and `/api/social-covers/offering/[id]`, `ImageResponse`; palette hashed from title+id so hero and social image match; immutable cache, versioned by `updatedAt`). Routes serve only PUBLIC blogs/stores with published content — everything else 404s so titles never leak.
-- **Sitemap / robots**: `/sitemap.xml` lists `/`, `/posts`, `/companies`, public company blogs (`/company/[slug]`), and published indexable posts from public blogs with real `updatedAt` lastmod; robots allows all crawlers plus AI crawlers (GPTBot, ClaudeBot, PerplexityBot) on `/posts` + `/post/`, disallows `/admin/` and `/api/`.
+- **Sitemap / robots**: `/sitemap.xml` lists `/`, `/posts`, `/companies`, public company blogs (`/company/[slug]`), and published indexable posts from public blogs with real `updatedAt` lastmod; robots allows all crawlers plus AI crawlers (GPTBot, ClaudeBot, PerplexityBot) on `/posts` + `/post/`, disallows `/admin/`, `/platform/` and `/api/`.
 - **Images**: `next/image` with `remotePatterns` allowing `https://placehold.co/**` plus the S3 cover host derived from `S3_PUBLIC_BASE_URL`/`S3_BUCKET` (add a pattern before using any other external cover-image host).
 - **Cover image storage**: posts + offerings accept a cover URL **or an upload** (`UploadCoverButton` beside the URL field). Uploads run through a server action (feature-gated `posts`/`offerings`, MIME jpeg/png/webp, `UPLOAD_MAX_MB` default 8) that crops to 16:9 (the rendered cover aspect everywhere) at ≤1600×900 and converts to WebP q78 with sharp, then stores via `STORAGE_DRIVER`: `local` (default) writes to gitignored `public/uploads/` served same-origin at `/uploads/...` (needs a writable persistent filesystem); `s3` stores in any S3-compatible service — **Supabase Storage via its S3 protocol** (endpoint/region/keys from Dashboard → Storage → Settings → S3), plus AWS S3, Cloudflare R2, MinIO (custom endpoints require `S3_PUBLIC_BASE_URL`). Cover validation accepts absolute http(s) URLs or app-relative `/uploads/...` paths; OG/JSON-LD image URLs are absolutized. Deleting or replacing a post/offering cover deletes the stored object after the DB commit (retried, logged; external URLs never touched) so no images are orphaned.
 - **404 pages**: custom not-found UI per area — root fallback (unmatched URLs, public header), public (`/post/[slug]` misses, "Browse posts" actions), and private (missing records on edit pages, inside the sidebar layout with Dashboard/Finance actions). All are server-rendered with a 404 status.
@@ -39,7 +39,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 
 ## Admin shell
 
-- **Sidebar** navigation built dynamically from the signed-in user's role features **within the active company** (Dashboard, Finance, Offerings, Orders, My Tasks, Clients, Posts, Tags, Members, Roles, Company Settings, finance dictionaries), plus platform-only entries (Companies, Finance Currencies, Feature Management) for super admins. Collapsible/mobile sheet behavior. Header shows the active company with a workspace switcher.
+- **Sidebar** navigation built dynamically from the signed-in user's role features **within the active company**, grouped into labeled sections — Workspace (Dashboard), Content (Posts, Tags), Commerce (Offerings, Workflows, Orders, My Tasks, Clients), Finance (Overview, Categories, Tags), Access (Members, Roles, Company Settings) — plus a platform-only Platform section (Companies, Features, Currencies) for super admins. Collapsible/mobile sheet behavior. Header shows the active company with a workspace switcher.
 - **Page headers** (`SiteHeader`) with title and optional right-side actions.
 - **Reusable server data tables** (`ServerDataTable`) used by Posts, Tags, Users, Roles, Features: server-side filtering/sorting/pagination, all state in URL query params (survives reload), page-size selector.
 
@@ -83,7 +83,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 - **Create/edit form**: name, slug (auto from name), description.
 - **Rules**: tags belong to the company (slug unique per company) and are shared by its members; deleting a tag is blocked while any company post uses it.
 
-## Admin: Members (`/admin/users`, feature-gated; labeled "Members")
+## Admin: Members (`/admin/members`, feature-gated)
 
 - **Table**: the active company's members — name & email, role badge (one role per membership), membership status (Active/Disabled), created/updated.
 - **Filters**: search, status, role.
@@ -133,7 +133,7 @@ Canonical term: **posts** (not "blog"). Legacy `/blog*` and `/admin/blogs*` URLs
 - **Tasks on orders**: create top-level tasks and one-level subtasks per workflow step (or general order tasks) with assignee, priority, due date, required flag; step completion is gated on required tasks of the current visit; "Clone tasks from previous visit" restarts work after a loop-back.
 - **Clients**: company client list (account holders vs walk-in, contact, order counts) with search.
 
-## Admin: Features (`/admin/features`, **platform super-admin only**, read-only)
+## Platform: Features (`/platform/features`, **platform super-admin only**, read-only)
 
 - Read-only table of registered features (key, name, description, mapped roles) with search. Features are **created only by the seeder** — there is intentionally no create/edit UI.
 
@@ -153,13 +153,13 @@ Company finance tracker, **shared by all members with the `finance` feature in t
 
 ## Admin: Finance reference data
 
-- **Currencies (`/admin/finance/currencies`, platform super-admin only)**: global table (code, name, symbol, decimal places, wallet count, Default/Active badges) with create/edit forms. Exactly one default currency (used for new companies' main wallets; seeded default IDR); the default must stay active. Deletion is blocked while any wallet uses the currency — deactivate instead.
+- **Currencies (`/platform/currencies`, platform super-admin only)**: global table (code, name, symbol, decimal places, wallet count, Default/Active badges) with create/edit forms. Exactly one default currency (used for new companies' main wallets; seeded default IDR); the default must stay active. Deletion is blocked while any wallet uses the currency — deactivate instead.
 - **Categories (`/admin/finance/categories`, feature `finance-admin` in the active company)**: the company's dictionary (roots with indented subcategories) with rename/reparent (max depth 2) and delete. System categories cannot be deleted; Transfer/Adjustment cannot be renamed or moved; categories with subcategories or transactions cannot be deleted. No merge in v1.
 - **Tags (`/admin/finance/tags`, feature `finance-admin`)**: company slug list with rename and delete-unreferenced.
 
 ## Access control model
 
-- Tenancy: `Company` + `CompanyMembership` (one role per membership) + per-company `Role`/`RoleFeature`. `User.isPlatformAdmin` is the platform super admin (companies, currencies, features) — not a tenant role. Effective tenant permissions come from the membership's **enabled** role only (disabled user/membership/role/company grant nothing in that company) via the tenant context in `lib/auth-session.ts` (`getTenantContext` / `requireTenant` / `requireFeature` / `requireFinanceFeature` / `requirePlatformAdmin`). The active company is chosen by a validated cookie + fallback to the first membership; every query is scoped by `companyId` server-side.
+- Tenancy: `Company` + `CompanyMembership` (one role per membership) + per-company `Role`/`RoleFeature`. `User.isPlatformAdmin` is the platform super admin (companies, currencies, features) — not a tenant role. Effective tenant permissions come from the membership's **enabled** role only (disabled user/membership/role/company grant nothing in that company) via the tenant context in `lib/auth/session.ts` (`getTenantContext` / `requireTenant` / `requireFeature` / `requireFinanceFeature` / `requirePlatformAdmin`). The active company is chosen by a validated cookie + fallback to the first membership; every query is scoped by `companyId` server-side.
 - Feature keys: tenant — `posts`, `tags`, `dashboard`, `finance`, `finance-admin`, `users` (Members), `roles`, `company-settings`, `offerings`, `orders`, `tasks`, `payments`; platform-only — `features`, `companies` (gated by `isPlatformAdmin`, not by role features). Sidebar entries and every private page + mutation check these server-side; hiding nav is never the enforcement. Finance requires the `finance` feature (company admin role includes it; the `finance` role has dashboard + finance + `payments`). Commerce: `offerings` manages catalog/workflows, `orders` manages sales/clients/assignments, `tasks` works assigned tasks (workers are scoping-limited to their assignments server-side), `payments` verifies manual payments into finance. The client portal (`/account/orders`) is **not** tenant-gated — it scopes strictly by `buyerUserId`, so one account can be staff (one role per company) and a client of any company at once.
 - Seeded per company: `admin` (all tenant features), `writter` (spelling intentional: dashboard + posts + tags), `finance` (dashboard + finance + payments), `pm` (Project Manager: dashboard + offerings/orders/tasks), `worker` (dashboard + tasks), `pm-worker` (combined PM/worker template, since a membership holds exactly one role). The seed admin is additionally platform super admin of the default `freeflow` company. Existing companies receive the commerce features/roles via migration backfill + seeder provisioning.
 - Cross-company isolation is by construction: post/tag/wallet/transaction/category lookups are scoped to the active company, so another company's IDs behave as not-found (verified by integration script + browser).
@@ -169,7 +169,6 @@ Company finance tracker, **shared by all members with the `finance` feature in t
 - **PostgreSQL on Supabase** via Prisma: `DATABASE_URL` (transaction pooler, runtime) + `DIRECT_URL` (session pooler, migrations). Single baseline migration in `prisma/migrations`.
 - **Better Auth** with Prisma adapter (`publicName` additional field), email/password.
 - **Seed** (`bun run db:seed`): feature catalog (incl. `offerings`/`orders`/`tasks`/`payments`), default `freeflow` company with cloned template roles (`admin`/`writter`/`finance`/`pm`/`worker`/`pm-worker`), admin user as platform super admin + company admin (password from `SEED_ADMIN_PASSWORD` when creating), sample post + tags in the default company, finance currencies (IDR default, USD, EUR), platform system category/tag templates, and the seed admin company's main wallet. Commerce starts disabled per company (store visibility `DISABLED`) until enabled in Company Settings.
-- **Legacy redirects**: `/blog*` → `/posts*`, `/admin/blogs*` → `/admin/posts*` (308, query strings preserved).
 - **Views analytics**: lifetime per-post counts in `PostStat`; daily rollups in `PostDailyStat` (views + unique views per post per calendar day, `@db.Date` in `SITE_TIMEZONE`, default `Asia/Jakarta`). A view is recorded by the public post page tracker (30-minute per-slug client cooldown) with an anonymous `localStorage` visitor UUID validated server-side; uniqueness is claimed server-side via `PostVisitorDaily` (first visit per post per day), so uniques are 1 per browser id per post per day. Invalid/missing visitor ids still count as views but never as uniques. Daily history starts at deploy (lifetime `PostStat` totals include earlier views). Charts shown on the dashboard and each post's edit page.
 - **Theming**: light/dark via `next-themes`, Tailwind v4 semantic tokens.
 

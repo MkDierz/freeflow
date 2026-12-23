@@ -58,14 +58,14 @@ bun run start
 | `SEED_ADMIN_PASSWORD`  | seed     | Required only when creating the seed admin                                        |
 | `SEED_ADMIN_EMAIL`     | seed     | Seed admin email (required; seed throws if unset)                                 |
 | `SEED_ADMIN_NAME`      | no       | Overrides the default seed admin name                                             |
-| `STORAGE_DRIVER`       | no       | Cover image storage: `local` (default, `public/uploads` on disk) or `s3`           |
-| `UPLOAD_MAX_MB`        | no       | Max cover upload size in MB (default 8)                                            |
-| `S3_BUCKET`            | s3       | Bucket name (must allow public reads of covers)                                     |
-| `S3_REGION`            | s3       | Region (default `us-east-1`; Supabase shows the project region)                     |
-| `S3_ACCESS_KEY_ID`     | s3       | Server-only access key                                                               |
-| `S3_SECRET_ACCESS_KEY` | s3       | Server-only secret key                                                               |
-| `S3_ENDPOINT`          | s3       | Set for S3-compatible providers (Supabase/R2/MinIO); omit for AWS S3                |
-| `S3_PUBLIC_BASE_URL`   | s3       | Public cover URL base; required with `S3_ENDPOINT`, else derived for AWS            |
+| `STORAGE_DRIVER`       | no       | Cover image storage: `local` (default, `public/uploads` on disk) or `s3`          |
+| `UPLOAD_MAX_MB`        | no       | Max cover upload size in MB (default 8)                                           |
+| `S3_BUCKET`            | s3       | Bucket name (must allow public reads of covers)                                   |
+| `S3_REGION`            | s3       | Region (default `us-east-1`; Supabase shows the project region)                   |
+| `S3_ACCESS_KEY_ID`     | s3       | Server-only access key                                                            |
+| `S3_SECRET_ACCESS_KEY` | s3       | Server-only secret key                                                            |
+| `S3_ENDPOINT`          | s3       | Set for S3-compatible providers (Supabase/R2/MinIO); omit for AWS S3              |
+| `S3_PUBLIC_BASE_URL`   | s3       | Public cover URL base; required with `S3_ENDPOINT`, else derived for AWS          |
 
 `.env*` files are gitignored — never commit secrets.
 
@@ -102,31 +102,44 @@ Route groups add no URL segments; `app/(private)/layout.tsx` adds the sidebar, `
 
 - `/dashboard`, `/profile` (own public name/byline settings)
 - `/admin/posts` (+ `/new`, `/[id]/edit`) — post management table & editor
-- `/admin/tags` (+ create/edit), `/admin/users` (company members), `/admin/roles` (+ create/edit), `/admin/company` (company + blog + store settings), `/admin/offerings` (+ create/edit with workflow builder), `/admin/orders` (+ Log Sale, order detail), `/admin/tasks`, `/admin/clients`, `/admin/features` (platform super-admin only, read-only; features are registered by the seeder only), `/platform/companies` (platform super-admin only)
+- `/admin/tags` (+ create/edit), `/admin/members` (company members), `/admin/roles` (+ create/edit), `/admin/company` (company + blog + store settings), `/admin/offerings` (+ create/edit with workflow builder), `/admin/orders` (+ Log Sale, order detail), `/admin/tasks`, `/admin/clients`, `/admin/finance/{categories,tags}` (finance dictionaries)
+- `/platform/companies`, `/platform/features` (read-only; features are registered by the seeder only), `/platform/currencies` — platform super-admin only
 - `/company/[slug]/shop` (+ `[offeringSlug]`) — public company storefront for published offerings
 - `/account/orders` (+ `[id]`) — client portal (session-only, independent of company membership)
 
-Legacy `/blog*` and `/admin/blogs*` URLs permanently redirect (308) to their `posts` equivalents — "posts" is the canonical term throughout.
+"posts" is the canonical term throughout; no legacy "blog" URLs exist.
 
 ## Project structure
 
 ```
 app/
-  (public)/        landing, login/register, /posts, /post/[slug]
-  (private)/       dashboard, profile, admin (posts, tags, users, roles, features)
-  api/auth/        Better Auth handler
+  (public)/        landing, login/register, /posts, /post/[slug], /company/[slug] (+ /shop)
+  (private)/       dashboard, profile, finance, admin/* (tenant), platform/* (super-admin)
+  (client)/        /account/orders client portal
+  api/             Better Auth handler, generated social covers
   sitemap.ts, robots.ts
 components/
   ui/              shadcn primitives (Base UI)
-  *.tsx            app components: tables, forms, header/sidebar, filters
+  shared/          tables, headers, sidebar/nav, editor, loading primitives
+  posts/           post/tag forms + tables, view tracker
+  commerce/        offerings, orders, tasks, workflows, booking, manual sales
+  finance/         wallets, transactions, category/currency admin
+  admin/           members, roles, company settings
+  auth/            login, register, profile, onboarding
+  public/          public header, post cards/filters
+  platform/        platform-admin UI
+  dashboard/, seo/
 lib/
-  auth.ts, auth-session.ts   Better Auth + session/feature guards
-  posts.ts, tags.ts          post/tag mutations (ownership enforced server-side)
-  public-posts.ts            public queries (list, by slug, sitemap)
-  admin-blog-data.ts         admin table queries
-  table-query.ts             URL query-param helpers (filters/sort/pagination)
-  content.ts                 slugify + rich-text sanitization
-  validations/               Zod schemas
+  auth/            Better Auth server config, session/feature guards, auth client
+  posts/           post/tag mutations, public + admin queries, author byline
+  access/          roles, member/user management
+  companies/       company provisioning, blog visibility
+  commerce/        offerings, orders, workflow logic
+  finance/         ledger, money, wallets, transactions, admin
+  analytics/       view stats, dashboard stats
+  actions/         server actions (thin adapters over the lib domains)
+  validations/     Zod schemas
+  *.ts             shared utils: table-query, content, storage, site, ...
 prisma/
   schema.prisma, migrations/, seed.ts
 hooks/             shared hooks (e.g. use-mobile)

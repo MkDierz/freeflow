@@ -1,4 +1,4 @@
-import { PageSkeleton } from "@/components/loading"
+import { PageSkeleton } from "@/components/shared/loading"
 
 /**
  * Instant fallback for every private page/navigation: the sidebar layout

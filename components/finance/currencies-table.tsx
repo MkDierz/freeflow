@@ -6,12 +6,12 @@ import { DeleteCurrencyButton } from "@/components/finance/admin-delete-buttons"
 import {
   ServerDataTable,
   type ServerTableColumn,
-} from "@/components/server-data-table"
+} from "@/components/shared/server-data-table"
 import {
   TableFilters,
   TableFiltersSkeleton,
   type TableFilterField,
-} from "@/components/table-query-controls"
+} from "@/components/shared/table-query-controls"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {

@@ -1,5 +1,5 @@
-import { TagForm } from "@/components/tag-form"
-import { SiteHeader } from "@/components/site-header"
+import { TagForm } from "@/components/posts/tag-form"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireWriterFeature } from "@/lib/auth/session"
 
 export default async function NewTagPage() {

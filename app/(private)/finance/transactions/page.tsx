@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { TransactionSummary } from "@/components/finance/transaction-summary"
 import { TransactionsTable } from "@/components/finance/transactions-table"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"

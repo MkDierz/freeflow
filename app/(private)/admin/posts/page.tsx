@@ -1,5 +1,5 @@
-import { BlogPostsTable } from "@/components/blog-posts-table"
-import { SiteHeader } from "@/components/site-header"
+import { BlogPostsTable } from "@/components/posts/posts-table"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireWriterFeature } from "@/lib/auth/session"
 import {
   getBlogAuthorOptions,

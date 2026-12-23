@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { CurrencyForm } from "@/components/finance/currency-form"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requirePlatformAdmin } from "@/lib/auth/session"
 import { getCurrencyForEdit } from "@/lib/finance/queries"
 

@@ -1,4 +1,4 @@
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { WalletForm } from "@/components/finance/wallet-form"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { requireFinanceFeature } from "@/lib/auth/session"

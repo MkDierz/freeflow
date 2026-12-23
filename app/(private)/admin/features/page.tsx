@@ -3,13 +3,13 @@ import { Suspense } from "react"
 import {
   ServerDataTable,
   type ServerTableColumn,
-} from "@/components/server-data-table"
+} from "@/components/shared/server-data-table"
 import {
   TableFilters,
   TableFiltersSkeleton,
-} from "@/components/table-query-controls"
+} from "@/components/shared/table-query-controls"
 import { Badge } from "@/components/ui/badge"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requirePlatformAdmin } from "@/lib/auth/session"
 import {
   getFeatureManagement,

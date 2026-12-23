@@ -1,4 +1,4 @@
-import { Spinner } from "@/components/loading"
+import { Spinner } from "@/components/shared/loading"
 
 /** Fallback for the client account portal while orders load. */
 export default function Loading() {

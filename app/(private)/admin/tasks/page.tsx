@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 
-import { SiteHeader } from "@/components/site-header"
-import { TasksTable } from "@/components/tasks-table"
+import { SiteHeader } from "@/components/shared/site-header"
+import { TasksTable } from "@/components/commerce/tasks-table"
 import { getTenantContext, requireSession } from "@/lib/auth/session"
 import { getStaffTasks, parseTasksQuery } from "@/lib/commerce/queries"
 import { toURLSearchParams, type RawSearchParams } from "@/lib/table-query"

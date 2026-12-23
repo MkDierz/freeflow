@@ -56,7 +56,7 @@ import {
 import {
   PageSizeSelect,
   PageSizeSkeleton,
-} from "@/components/table-query-controls"
+} from "@/components/shared/table-query-controls"
 
 export type ServerTableColumn<TRow> = {
   id: string

@@ -4,13 +4,13 @@ import { Suspense } from "react"
 import {
   ServerDataTable,
   type ServerTableColumn,
-} from "@/components/server-data-table"
-import { SiteHeader } from "@/components/site-header"
+} from "@/components/shared/server-data-table"
+import { SiteHeader } from "@/components/shared/site-header"
 import {
   TableFilters,
   TableFiltersSkeleton,
   type TableFilterField,
-} from "@/components/table-query-controls"
+} from "@/components/shared/table-query-controls"
 import { Badge } from "@/components/ui/badge"
 import { requireCommerceFeature } from "@/lib/auth/session"
 import { getClients, type ClientRow } from "@/lib/commerce/queries"

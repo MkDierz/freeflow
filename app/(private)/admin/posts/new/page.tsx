@@ -1,5 +1,5 @@
-import { PostForm } from "@/components/post-form"
-import { SiteHeader } from "@/components/site-header"
+import { PostForm } from "@/components/posts/post-form"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireWriterFeature } from "@/lib/auth/session"
 
 export default async function NewPostPage() {

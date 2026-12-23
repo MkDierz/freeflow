@@ -3,8 +3,8 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
-import { PublicPostCard } from "@/components/public-post-card"
-import { PublicPostFilters } from "@/components/public-post-filters"
+import { PublicPostCard } from "@/components/public/public-post-card"
+import { PublicPostFilters } from "@/components/public/public-post-filters"
 import { Button } from "@/components/ui/button"
 import {
   getPublishedPosts,

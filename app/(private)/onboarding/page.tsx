@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 
-import { CreateCompanyForm } from "@/components/create-company-form"
-import { SiteHeader } from "@/components/site-header"
+import { CreateCompanyForm } from "@/components/auth/create-company-form"
+import { SiteHeader } from "@/components/shared/site-header"
 import { getTenantContext, requireSession } from "@/lib/auth/session"
 
 export default async function OnboardingPage() {

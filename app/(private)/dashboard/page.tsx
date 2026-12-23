@@ -1,12 +1,12 @@
 import { Suspense } from "react"
 import Link from "next/link"
 
-import { CardGridSkeleton, ChartSkeleton } from "@/components/loading"
-import { SectionCards } from "@/components/section-cards"
-import { SiteHeader } from "@/components/site-header"
+import { CardGridSkeleton, ChartSkeleton } from "@/components/shared/loading"
+import { SectionCards } from "@/components/dashboard/section-cards"
+import { SiteHeader } from "@/components/shared/site-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ViewsChart } from "@/components/views-chart"
+import { ViewsChart } from "@/components/shared/views-chart"
 import {
   getSiteDailyViews,
   parseAnalyticsRange,

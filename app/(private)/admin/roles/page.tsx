@@ -1,20 +1,20 @@
 import { Suspense } from "react"
 import Link from "next/link"
 
-import { DeleteRoleButton } from "@/components/delete-role-button"
-import { RoleDisabledToggle } from "@/components/role-disabled-toggle"
+import { DeleteRoleButton } from "@/components/admin/delete-role-button"
+import { RoleDisabledToggle } from "@/components/admin/role-disabled-toggle"
 import {
   ServerDataTable,
   type ServerTableColumn,
-} from "@/components/server-data-table"
+} from "@/components/shared/server-data-table"
 import {
   TableFilters,
   TableFiltersSkeleton,
   type TableFilterField,
-} from "@/components/table-query-controls"
+} from "@/components/shared/table-query-controls"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireFeature } from "@/lib/auth/session"
 import {
   getRoles,

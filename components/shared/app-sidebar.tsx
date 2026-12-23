@@ -5,9 +5,9 @@ import * as React from "react"
 import {
   CompanySwitcher,
   type SwitcherCompany,
-} from "@/components/company-switcher"
-import { NavMain, type NavItem } from "@/components/nav-main"
-import { NavUser, type NavUserData } from "@/components/nav-user"
+} from "@/components/shared/company-switcher"
+import { NavMain, type NavItem } from "@/components/shared/nav-main"
+import { NavUser, type NavUserData } from "@/components/shared/nav-user"
 import {
   Sidebar,
   SidebarContent,

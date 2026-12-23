@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { TransactionForm } from "@/components/finance/transaction-form"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { requireFinanceFeature } from "@/lib/auth/session"

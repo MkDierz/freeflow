@@ -1,5 +1,5 @@
-import { ManualSaleForm } from "@/components/manual-sale-form"
-import { SiteHeader } from "@/components/site-header"
+import { ManualSaleForm } from "@/components/commerce/manual-sale-form"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireCommerceFeature } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 import { toMoneyString } from "@/lib/finance/money"

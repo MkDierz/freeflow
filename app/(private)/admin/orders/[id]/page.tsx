@@ -12,8 +12,8 @@ import {
   TaskStatusSelect,
   WorkflowTransitionForm,
   type TransitionOption,
-} from "@/components/order-actions"
-import { SiteHeader } from "@/components/site-header"
+} from "@/components/commerce/order-actions"
+import { SiteHeader } from "@/components/shared/site-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {

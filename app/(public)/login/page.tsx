@@ -1,4 +1,4 @@
-import { LoginForm } from "@/components/login-form"
+import { LoginForm } from "@/components/auth/login-form"
 import type { RawSearchParams } from "@/lib/table-query"
 import { readString } from "@/lib/table-query"
 

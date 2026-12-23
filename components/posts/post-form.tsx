@@ -9,8 +9,8 @@ import { createPostForm } from "@/lib/actions/posts"
 import { updatePostForm } from "@/lib/actions/posts"
 import type { ActionResult } from "@/lib/posts/mutations"
 import { slugify } from "@/lib/content"
-import { RichTextEditor } from "@/components/rich-text-editor"
-import { UploadCoverButton } from "@/components/upload-cover-button"
+import { RichTextEditor } from "@/components/shared/rich-text-editor"
+import { UploadCoverButton } from "@/components/shared/upload-cover-button"
 import {
   Accordion,
   AccordionContent,

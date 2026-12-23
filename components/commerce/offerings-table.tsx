@@ -2,16 +2,16 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { PlusIcon } from "lucide-react"
 
-import { OfferingStatusActions } from "@/components/offering-actions"
+import { OfferingStatusActions } from "@/components/commerce/offering-actions"
 import {
   ServerDataTable,
   type ServerTableColumn,
-} from "@/components/server-data-table"
+} from "@/components/shared/server-data-table"
 import {
   TableFilters,
   TableFiltersSkeleton,
   type TableFilterField,
-} from "@/components/table-query-controls"
+} from "@/components/shared/table-query-controls"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatMoney } from "@/lib/finance/money"

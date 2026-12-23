@@ -1,5 +1,5 @@
 import { MasterTagForm } from "@/components/finance/master-tag-form"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireFeature } from "@/lib/auth/session"
 
 export default async function NewMasterFinanceTagPage() {

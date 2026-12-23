@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 
-import { RoleForm } from "@/components/role-form"
-import { SiteHeader } from "@/components/site-header"
+import { RoleForm } from "@/components/admin/role-form"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireFeature } from "@/lib/auth/session"
 import { getFeatureOptions, getRoleForEdit } from "@/lib/access/roles"
 

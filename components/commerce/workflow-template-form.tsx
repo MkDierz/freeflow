@@ -13,7 +13,7 @@ import {
   toBuilderStep,
   type WorkflowBuilderStep,
   type WorkflowBuilderTransition,
-} from "@/components/workflow-builder"
+} from "@/components/commerce/workflow-builder"
 import {
   AlertDialog,
   AlertDialogAction,

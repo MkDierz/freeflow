@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { PlusIcon } from "lucide-react"
 
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { Button } from "@/components/ui/button"
 import {
   Card,

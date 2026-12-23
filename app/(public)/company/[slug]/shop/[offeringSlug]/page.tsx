@@ -3,7 +3,7 @@ import { headers } from "next/headers"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { ClientBookingForm } from "@/components/client-booking-form"
+import { ClientBookingForm } from "@/components/commerce/client-booking-form"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { auth } from "@/lib/auth/server"

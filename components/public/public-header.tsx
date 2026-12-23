@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { PublicSessionNav } from "@/components/public-session-nav"
+import { PublicSessionNav } from "@/components/public/public-session-nav"
 import { Button } from "@/components/ui/button"
 
 export function PublicHeader() {

@@ -1,5 +1,5 @@
-import { SiteHeader } from "@/components/site-header"
-import { WorkflowTemplateForm } from "@/components/workflow-template-form"
+import { SiteHeader } from "@/components/shared/site-header"
+import { WorkflowTemplateForm } from "@/components/commerce/workflow-template-form"
 
 export default function NewWorkflowPage() {
   return (

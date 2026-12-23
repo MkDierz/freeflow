@@ -1,6 +1,6 @@
-import { CompanySettingsForm } from "@/components/company-settings-form"
-import { StoreSettingsForm } from "@/components/store-settings-form"
-import { SiteHeader } from "@/components/site-header"
+import { CompanySettingsForm } from "@/components/admin/company-settings-form"
+import { StoreSettingsForm } from "@/components/commerce/store-settings-form"
+import { SiteHeader } from "@/components/shared/site-header"
 import {
   Card,
   CardContent,

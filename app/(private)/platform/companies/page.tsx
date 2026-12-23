@@ -1,7 +1,7 @@
 import Link from "next/link"
 
-import { CompanyDisabledToggle } from "@/components/company-disabled-toggle"
-import { SiteHeader } from "@/components/site-header"
+import { CompanyDisabledToggle } from "@/components/platform/company-disabled-toggle"
+import { SiteHeader } from "@/components/shared/site-header"
 import { Badge } from "@/components/ui/badge"
 import {
   Table,

@@ -8,13 +8,13 @@ import { upsertOfferingAction } from "@/lib/actions/commerce"
 import { loadWorkflowTemplateGraphAction } from "@/lib/actions/workflows"
 import { slugify } from "@/lib/content"
 import type { WorkflowTemplateOption } from "@/lib/commerce/workflow-templates"
-import { UploadCoverButton } from "@/components/upload-cover-button"
+import { UploadCoverButton } from "@/components/shared/upload-cover-button"
 import {
   WorkflowBuilder,
   toBuilderStep,
   type WorkflowBuilderStep,
   type WorkflowBuilderTransition,
-} from "@/components/workflow-builder"
+} from "@/components/commerce/workflow-builder"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"

@@ -1,16 +1,16 @@
 import { Suspense } from "react"
 import Link from "next/link"
 
-import { TaskStatusSelect } from "@/components/order-actions"
+import { TaskStatusSelect } from "@/components/commerce/order-actions"
 import {
   ServerDataTable,
   type ServerTableColumn,
-} from "@/components/server-data-table"
+} from "@/components/shared/server-data-table"
 import {
   TableFilters,
   TableFiltersSkeleton,
   type TableFilterField,
-} from "@/components/table-query-controls"
+} from "@/components/shared/table-query-controls"
 import { Badge } from "@/components/ui/badge"
 import type { PagedResult, TaskRow, TasksQuery } from "@/lib/commerce/queries"
 import type { RawSearchParams } from "@/lib/table-query"

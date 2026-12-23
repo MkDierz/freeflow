@@ -1,5 +1,5 @@
-import { OfferingForm } from "@/components/offering-form"
-import { SiteHeader } from "@/components/site-header"
+import { OfferingForm } from "@/components/commerce/offering-form"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireCommerceFeature } from "@/lib/auth/session"
 import {
   getActiveCurrencies,

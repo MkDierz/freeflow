@@ -1,4 +1,4 @@
-import { RegisterForm } from "@/components/register-form"
+import { RegisterForm } from "@/components/auth/register-form"
 import { readString, type RawSearchParams } from "@/lib/table-query"
 
 export default async function Page({

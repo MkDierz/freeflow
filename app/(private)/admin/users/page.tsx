@@ -3,17 +3,17 @@ import { Suspense } from "react"
 import {
   ServerDataTable,
   type ServerTableColumn,
-} from "@/components/server-data-table"
+} from "@/components/shared/server-data-table"
 import {
   TableFilters,
   TableFiltersSkeleton,
   type TableFilterField,
-} from "@/components/table-query-controls"
-import { AddMemberForm } from "@/components/add-member-form"
-import { UserDisabledToggle } from "@/components/user-disabled-toggle"
-import { UserRolesEditor } from "@/components/user-roles-editor"
+} from "@/components/shared/table-query-controls"
+import { AddMemberForm } from "@/components/admin/add-member-form"
+import { UserDisabledToggle } from "@/components/admin/user-disabled-toggle"
+import { UserRolesEditor } from "@/components/admin/user-roles-editor"
 import { Badge } from "@/components/ui/badge"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireFeature } from "@/lib/auth/session"
 import type { RawSearchParams } from "@/lib/table-query"
 import {

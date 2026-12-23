@@ -3,12 +3,12 @@ import Link from "next/link"
 import { EllipsisIcon, PencilIcon, PlusIcon } from "lucide-react"
 
 import { DeleteMasterFinanceTagButton } from "@/components/finance/admin-delete-buttons"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import {
   TableFilters,
   TableFiltersSkeleton,
   type TableFilterField,
-} from "@/components/table-query-controls"
+} from "@/components/shared/table-query-controls"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {

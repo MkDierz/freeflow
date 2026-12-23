@@ -1,7 +1,7 @@
 import Link from "next/link"
 
-import { OfferingsTable } from "@/components/offerings-table"
-import { SiteHeader } from "@/components/site-header"
+import { OfferingsTable } from "@/components/commerce/offerings-table"
+import { SiteHeader } from "@/components/shared/site-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { getOfferings, parseOfferingsQuery } from "@/lib/commerce/queries"
 import { requireCommerceFeature } from "@/lib/auth/session"

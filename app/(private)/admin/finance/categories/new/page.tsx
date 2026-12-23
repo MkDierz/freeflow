@@ -1,5 +1,5 @@
 import { MasterCategoryForm } from "@/components/finance/master-category-form"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireFeature } from "@/lib/auth/session"
 import { getRootCategoryOptions } from "@/lib/finance/queries"
 

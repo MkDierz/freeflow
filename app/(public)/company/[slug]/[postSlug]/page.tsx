@@ -6,7 +6,7 @@ import { notFound } from "next/navigation"
 import { ArrowLeftIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { PostViewTracker } from "@/components/post-view-tracker"
+import { PostViewTracker } from "@/components/posts/post-view-tracker"
 import { ArticleJsonLd } from "@/components/seo/article-json-ld"
 import { companyDisplayName, resolveCompanyBlog } from "@/lib/companies/blog"
 import { sanitizeRichText } from "@/lib/content"

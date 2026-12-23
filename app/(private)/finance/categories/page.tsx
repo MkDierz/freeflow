@@ -1,6 +1,6 @@
 import { CategoryForm } from "@/components/finance/category-form"
 import { CategoryVisibilityToggle } from "@/components/finance/category-visibility-toggle"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import {

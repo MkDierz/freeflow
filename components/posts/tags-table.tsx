@@ -2,16 +2,16 @@ import { Suspense } from "react"
 import Link from "next/link"
 import { EllipsisIcon, EyeIcon, PencilIcon, PlusIcon } from "lucide-react"
 
-import { DeleteTagButton } from "@/components/delete-tag-button"
+import { DeleteTagButton } from "@/components/posts/delete-tag-button"
 import {
   ServerDataTable,
   type ServerTableColumn,
-} from "@/components/server-data-table"
+} from "@/components/shared/server-data-table"
 import {
   TableFilters,
   TableFiltersSkeleton,
   type TableFilterField,
-} from "@/components/table-query-controls"
+} from "@/components/shared/table-query-controls"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,

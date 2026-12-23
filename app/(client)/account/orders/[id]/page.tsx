@@ -5,7 +5,7 @@ import {
   ClaimPaymentForm,
   WorkflowTransitionForm,
   type TransitionOption,
-} from "@/components/order-actions"
+} from "@/components/commerce/order-actions"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,

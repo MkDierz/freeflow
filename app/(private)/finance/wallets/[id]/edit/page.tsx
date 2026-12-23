@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { AdjustBalanceForm } from "@/components/finance/adjust-balance-form"
 import { WalletActions } from "@/components/finance/wallet-actions"
 import { WalletForm } from "@/components/finance/wallet-form"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import {
   Card,
   CardContent,

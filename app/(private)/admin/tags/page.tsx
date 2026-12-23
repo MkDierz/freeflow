@@ -1,5 +1,5 @@
-import { TagsTable } from "@/components/tags-table"
-import { SiteHeader } from "@/components/site-header"
+import { TagsTable } from "@/components/posts/tags-table"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireWriterFeature } from "@/lib/auth/session"
 import { getTags, parseTagsQuery } from "@/lib/posts/admin"
 import { toURLSearchParams, type RawSearchParams } from "@/lib/table-query"

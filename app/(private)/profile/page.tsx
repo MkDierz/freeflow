@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 
-import { ProfileForm } from "@/components/profile-form"
-import { SiteHeader } from "@/components/site-header"
+import { ProfileForm } from "@/components/auth/profile-form"
+import { SiteHeader } from "@/components/shared/site-header"
 import { requireSession } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 

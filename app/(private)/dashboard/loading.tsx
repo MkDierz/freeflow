@@ -2,7 +2,7 @@ import {
   CardGridSkeleton,
   ChartSkeleton,
   HeaderBarSkeleton,
-} from "@/components/loading"
+} from "@/components/shared/loading"
 import { Skeleton } from "@/components/ui/skeleton"
 
 /**

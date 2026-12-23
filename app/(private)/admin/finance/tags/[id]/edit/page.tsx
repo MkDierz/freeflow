@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 
 import { MasterTagForm } from "@/components/finance/master-tag-form"
-import { SiteHeader } from "@/components/site-header"
+import { SiteHeader } from "@/components/shared/site-header"
 import { Badge } from "@/components/ui/badge"
 import { requireFeature } from "@/lib/auth/session"
 import { getMasterFinanceTagForEdit } from "@/lib/finance/queries"

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 
-import { OrdersTable } from "@/components/orders-table"
-import { SiteHeader } from "@/components/site-header"
+import { OrdersTable } from "@/components/commerce/orders-table"
+import { SiteHeader } from "@/components/shared/site-header"
 import { getTenantContext, requireSession } from "@/lib/auth/session"
 import { prisma } from "@/lib/db"
 import { getStaffOrders, parseOrdersQuery } from "@/lib/commerce/queries"

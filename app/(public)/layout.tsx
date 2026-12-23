@@ -1,4 +1,4 @@
-import { PublicHeader } from "@/components/public-header"
+import { PublicHeader } from "@/components/public/public-header"
 
 export default function PublicLayout({
   children,

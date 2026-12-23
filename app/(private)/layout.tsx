@@ -17,8 +17,8 @@ import {
   WorkflowIcon,
 } from "lucide-react"
 
-import { AppSidebar } from "@/components/app-sidebar"
-import type { NavItem } from "@/components/nav-main"
+import { AppSidebar } from "@/components/shared/app-sidebar"
+import type { NavItem } from "@/components/shared/nav-main"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import {
   getTenantContext,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
-import { NotFoundContent } from "@/components/not-found-content"
-import { PublicHeader } from "@/components/public-header"
+import { NotFoundContent } from "@/components/shared/not-found-content"
+import { PublicHeader } from "@/components/public/public-header"
 
 export const metadata: Metadata = {
   title: "Page not found",

@@ -4,21 +4,16 @@ import { useState } from "react"
 import Link from "next/link"
 import { useActionState } from "react"
 import { useFormStatus } from "react-dom"
+import { FileTextIcon, ImageIcon, SearchIcon, TagIcon } from "lucide-react"
 
 import { createPostForm } from "@/lib/actions/posts"
 import { updatePostForm } from "@/lib/actions/posts"
 import type { ActionResult } from "@/lib/posts/mutations"
 import { slugify } from "@/lib/content"
+import { FormSection, FormSections } from "@/components/shared/form-sections"
 import { RichTextEditor } from "@/components/shared/rich-text-editor"
 import { UploadCoverButton } from "@/components/shared/upload-cover-button"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Field,
   FieldDescription,
@@ -28,6 +23,29 @@ import {
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
+
+const POST_SECTIONS = [
+  {
+    id: "post-content",
+    label: "Content",
+    icon: <FileTextIcon className="size-4" />,
+  },
+  {
+    id: "post-publishing",
+    label: "Publishing",
+    icon: <TagIcon className="size-4" />,
+  },
+  {
+    id: "post-cover",
+    label: "Cover image",
+    icon: <ImageIcon className="size-4" />,
+  },
+  {
+    id: "post-seo",
+    label: "SEO overrides",
+    icon: <SearchIcon className="size-4" />,
+  },
+] as const
 
 type PostFormTag = { name: string; slug?: string }
 
@@ -117,308 +135,270 @@ export function PostForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-        <div className="flex flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Content</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="title">Title</FieldLabel>
-                  <Input
-                    id="title"
-                    name="title"
-                    value={title}
-                    onChange={(event) => {
-                      setTitle(event.currentTarget.value)
-                      if (!slugTouched)
-                        setSlug(slugify(event.currentTarget.value))
-                    }}
-                    required
-                    maxLength={180}
-                    aria-invalid={!!fieldErrors(state, "title")}
-                    aria-describedby={
-                      fieldErrors(state, "title") ? "title-error" : undefined
-                    }
-                  />
-                  {fieldErrors(state, "title") ? (
-                    <FieldDescription id="title-error">
-                      {fieldErrors(state, "title")}
-                    </FieldDescription>
-                  ) : null}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="slug">Slug</FieldLabel>
-                  <Input
-                    id="slug"
-                    name="slug"
-                    value={slugTouched ? slug : generatedSlug}
-                    onChange={(event) => {
-                      setSlug(event.currentTarget.value)
-                      setSlugTouched(true)
-                    }}
-                    maxLength={180}
-                    aria-invalid={!!fieldErrors(state, "slug")}
-                  />
-                  <FieldDescription>
-                    URL-safe slug. Leave blank to generate from title on save.
-                  </FieldDescription>
-                  {fieldErrors(state, "slug") ? (
-                    <FieldDescription>
-                      {fieldErrors(state, "slug")}
-                    </FieldDescription>
-                  ) : null}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="excerpt">Excerpt</FieldLabel>
-                  <Textarea
-                    id="excerpt"
-                    name="excerpt"
-                    value={excerpt}
-                    onChange={(event) => setExcerpt(event.currentTarget.value)}
-                    required
-                    maxLength={300}
-                    aria-invalid={!!fieldErrors(state, "excerpt")}
-                  />
-                  {fieldErrors(state, "excerpt") ? (
-                    <FieldDescription>
-                      {fieldErrors(state, "excerpt")}
-                    </FieldDescription>
-                  ) : null}
-                </Field>
-                <Field>
-                  <FieldLabel>Content</FieldLabel>
-                  <RichTextEditor value={content} onChange={setContent} />
-                  <input
-                    type="hidden"
-                    name="content"
-                    value={content}
-                    readOnly
-                  />
-                  {fieldErrors(state, "content") ? (
-                    <FieldDescription>
-                      {fieldErrors(state, "content")}
-                    </FieldDescription>
-                  ) : null}
-                </Field>
-              </FieldGroup>
-            </CardContent>
-          </Card>
-        </div>
+      <FormSections sections={POST_SECTIONS}>
+        <FormSection id="post-content" title="Content">
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="title">Title</FieldLabel>
+              <Input
+                id="title"
+                name="title"
+                value={title}
+                onChange={(event) => {
+                  setTitle(event.currentTarget.value)
+                  if (!slugTouched) setSlug(slugify(event.currentTarget.value))
+                }}
+                required
+                maxLength={180}
+                aria-invalid={!!fieldErrors(state, "title")}
+                aria-describedby={
+                  fieldErrors(state, "title") ? "title-error" : undefined
+                }
+              />
+              {fieldErrors(state, "title") ? (
+                <FieldDescription id="title-error">
+                  {fieldErrors(state, "title")}
+                </FieldDescription>
+              ) : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="slug">Slug</FieldLabel>
+              <Input
+                id="slug"
+                name="slug"
+                value={slugTouched ? slug : generatedSlug}
+                onChange={(event) => {
+                  setSlug(event.currentTarget.value)
+                  setSlugTouched(true)
+                }}
+                maxLength={180}
+                aria-invalid={!!fieldErrors(state, "slug")}
+              />
+              <FieldDescription>
+                URL-safe slug. Leave blank to generate from title on save.
+              </FieldDescription>
+              {fieldErrors(state, "slug") ? (
+                <FieldDescription>
+                  {fieldErrors(state, "slug")}
+                </FieldDescription>
+              ) : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="excerpt">Excerpt</FieldLabel>
+              <Textarea
+                id="excerpt"
+                name="excerpt"
+                value={excerpt}
+                onChange={(event) => setExcerpt(event.currentTarget.value)}
+                required
+                maxLength={300}
+                aria-invalid={!!fieldErrors(state, "excerpt")}
+              />
+              {fieldErrors(state, "excerpt") ? (
+                <FieldDescription>
+                  {fieldErrors(state, "excerpt")}
+                </FieldDescription>
+              ) : null}
+            </Field>
+            <Field>
+              <FieldLabel>Content</FieldLabel>
+              <RichTextEditor value={content} onChange={setContent} />
+              <input type="hidden" name="content" value={content} readOnly />
+              {fieldErrors(state, "content") ? (
+                <FieldDescription>
+                  {fieldErrors(state, "content")}
+                </FieldDescription>
+              ) : null}
+            </Field>
+          </FieldGroup>
+        </FormSection>
 
-        <div className="flex flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Metadata</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <FieldGroup>
-                <Field orientation="horizontal">
-                  <FieldLabel htmlFor="published">Published</FieldLabel>
-                  <Switch
-                    id="published"
-                    name="published"
-                    checked={published}
-                    onCheckedChange={setPublished}
-                  />
-                </Field>
-                <Field orientation="horizontal">
-                  <FieldLabel htmlFor="noIndex">No index</FieldLabel>
-                  <Switch
-                    id="noIndex"
-                    name="noIndex"
-                    checked={noIndex}
-                    onCheckedChange={setNoIndex}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="tags">Tags</FieldLabel>
-                  <Input
-                    id="tags"
-                    name="tags"
-                    value={tags}
-                    onChange={(event) => setTags(event.currentTarget.value)}
-                    placeholder="CMS, Next.js, SEO"
-                  />
-                  <FieldDescription>
-                    Comma-separated tag names.
-                  </FieldDescription>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="coverImage">Cover image</FieldLabel>
-                  <div className="flex flex-wrap items-start gap-2">
-                    <Input
-                      id="coverImage"
-                      name="coverImage"
-                      // text, not url: uploaded covers are app-relative
-                      // /uploads/... paths, which native URL validation
-                      // rejects; zod enforces http(s) or /uploads shapes.
-                      type="text"
-                      value={coverImage}
-                      onChange={(event) =>
-                        setCoverImage(event.currentTarget.value)
-                      }
-                      aria-invalid={!!fieldErrors(state, "coverImage")}
-                      className="min-w-0 flex-1"
-                    />
-                    <UploadCoverButton
-                      domain="posts"
-                      onUploaded={setCoverImage}
-                    />
-                  </div>
-                  {fieldErrors(state, "coverImage") ? (
-                    <FieldDescription>
-                      {fieldErrors(state, "coverImage")}
-                    </FieldDescription>
-                  ) : null}
-                  <FieldDescription>
-                    Paste a URL or upload an image — uploads are cropped to 16:9
-                    and saved as optimized WebP.
-                  </FieldDescription>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="coverImageAlt">
-                    Cover image alt
-                  </FieldLabel>
-                  <Input
-                    id="coverImageAlt"
-                    name="coverImageAlt"
-                    value={coverImageAlt}
-                    onChange={(event) =>
-                      setCoverImageAlt(event.currentTarget.value)
-                    }
-                    aria-invalid={!!fieldErrors(state, "coverImageAlt")}
-                  />
-                  {fieldErrors(state, "coverImageAlt") ? (
-                    <FieldDescription>
-                      {fieldErrors(state, "coverImageAlt")}
-                    </FieldDescription>
-                  ) : null}
-                </Field>
-                <Field>
-                  <FieldLabel>Author</FieldLabel>
-                  <p className="text-sm">
-                    {initialValue.authorDisplayName?.trim() ||
-                      "Your profile name"}
-                  </p>
-                  <FieldDescription>
-                    The public byline is derived from the user profile (public
-                    name, falling back to full name) and cannot be edited per
-                    post.
-                  </FieldDescription>
-                </Field>
-              </FieldGroup>
-            </CardContent>
-          </Card>
+        <FormSection
+          id="post-publishing"
+          title="Publishing & tags"
+          description="Control visibility and organize the post with tags."
+        >
+          <FieldGroup>
+            <Field orientation="horizontal">
+              <FieldLabel htmlFor="published">Published</FieldLabel>
+              <Switch
+                id="published"
+                name="published"
+                checked={published}
+                onCheckedChange={setPublished}
+              />
+            </Field>
+            <Field orientation="horizontal">
+              <FieldLabel htmlFor="noIndex">No index</FieldLabel>
+              <Switch
+                id="noIndex"
+                name="noIndex"
+                checked={noIndex}
+                onCheckedChange={setNoIndex}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="tags">Tags</FieldLabel>
+              <Input
+                id="tags"
+                name="tags"
+                value={tags}
+                onChange={(event) => setTags(event.currentTarget.value)}
+                placeholder="CMS, Next.js, SEO"
+              />
+              <FieldDescription>Comma-separated tag names.</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel>Author</FieldLabel>
+              <p className="text-sm">
+                {initialValue.authorDisplayName?.trim() || "Your profile name"}
+              </p>
+              <FieldDescription>
+                The public byline is derived from the user profile (public name,
+                falling back to full name) and cannot be edited per post.
+              </FieldDescription>
+            </Field>
+          </FieldGroup>
+        </FormSection>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>SEO overrides</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Accordion>
-                <AccordionItem value="seo">
-                  <AccordionTrigger>SEO overrides</AccordionTrigger>
-                  <AccordionContent>
-                    <FieldGroup>
-                      <Field>
-                        <FieldLabel htmlFor="seoTitle">SEO title</FieldLabel>
-                        <Input
-                          id="seoTitle"
-                          name="seoTitle"
-                          value={seoTitle}
-                          onChange={(event) =>
-                            setSeoTitle(event.currentTarget.value)
-                          }
-                          maxLength={60}
-                          aria-invalid={!!fieldErrors(state, "seoTitle")}
-                        />
-                        <FieldDescription>
-                          {seoTitleCount}/60 characters
-                        </FieldDescription>
-                        {fieldErrors(state, "seoTitle") ? (
-                          <FieldDescription>
-                            {fieldErrors(state, "seoTitle")}
-                          </FieldDescription>
-                        ) : null}
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="seoDescription">
-                          SEO description
-                        </FieldLabel>
-                        <Textarea
-                          id="seoDescription"
-                          name="seoDescription"
-                          value={seoDescription}
-                          onChange={(event) =>
-                            setSeoDescription(event.currentTarget.value)
-                          }
-                          maxLength={160}
-                          aria-invalid={!!fieldErrors(state, "seoDescription")}
-                        />
-                        <FieldDescription>
-                          {seoDescriptionCount}/160 characters
-                        </FieldDescription>
-                        {fieldErrors(state, "seoDescription") ? (
-                          <FieldDescription>
-                            {fieldErrors(state, "seoDescription")}
-                          </FieldDescription>
-                        ) : null}
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="canonicalUrl">
-                          Canonical URL
-                        </FieldLabel>
-                        <Input
-                          id="canonicalUrl"
-                          name="canonicalUrl"
-                          type="url"
-                          value={canonicalUrl}
-                          onChange={(event) =>
-                            setCanonicalUrl(event.currentTarget.value)
-                          }
-                          aria-invalid={!!fieldErrors(state, "canonicalUrl")}
-                        />
-                        {fieldErrors(state, "canonicalUrl") ? (
-                          <FieldDescription>
-                            {fieldErrors(state, "canonicalUrl")}
-                          </FieldDescription>
-                        ) : null}
-                      </Field>
-                    </FieldGroup>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </CardContent>
-          </Card>
+        <FormSection id="post-cover" title="Cover image">
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="coverImage">Cover image</FieldLabel>
+              <div className="flex flex-wrap items-start gap-2">
+                <Input
+                  id="coverImage"
+                  name="coverImage"
+                  // text, not url: uploaded covers are app-relative
+                  // /uploads/... paths, which native URL validation
+                  // rejects; zod enforces http(s) or /uploads shapes.
+                  type="text"
+                  value={coverImage}
+                  onChange={(event) => setCoverImage(event.currentTarget.value)}
+                  aria-invalid={!!fieldErrors(state, "coverImage")}
+                  className="min-w-0 flex-1"
+                />
+                <UploadCoverButton domain="posts" onUploaded={setCoverImage} />
+              </div>
+              {fieldErrors(state, "coverImage") ? (
+                <FieldDescription>
+                  {fieldErrors(state, "coverImage")}
+                </FieldDescription>
+              ) : null}
+              <FieldDescription>
+                Paste a URL or upload an image — uploads are cropped to 16:9 and
+                saved as optimized WebP.
+              </FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="coverImageAlt">Cover image alt</FieldLabel>
+              <Input
+                id="coverImageAlt"
+                name="coverImageAlt"
+                value={coverImageAlt}
+                onChange={(event) =>
+                  setCoverImageAlt(event.currentTarget.value)
+                }
+                aria-invalid={!!fieldErrors(state, "coverImageAlt")}
+              />
+              {fieldErrors(state, "coverImageAlt") ? (
+                <FieldDescription>
+                  {fieldErrors(state, "coverImageAlt")}
+                </FieldDescription>
+              ) : null}
+            </Field>
+          </FieldGroup>
+        </FormSection>
 
-          {errorMessage ? (
-            <p role="alert" className="text-sm text-destructive">
-              {errorMessage}
-            </p>
-          ) : null}
-          {state.ok ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Saved.{" "}
-              <Link href="/admin/posts" className="underline">
-                Back to posts
-              </Link>
-            </p>
-          ) : null}
-          <SubmitButton mode={mode} />
-          {/* Pending state is exposed by React; this hidden field keeps progressive enhancement simple. */}
-          {isPending ? <span className="sr-only">Saving…</span> : null}
-          <Button
-            type="button"
-            variant="outline"
-            render={<Link href="/admin/posts" />}
-            nativeButton={false}
-          >
-            Cancel
-          </Button>
-        </div>
+        <FormSection
+          id="post-seo"
+          title="SEO overrides"
+          description="Optional search and social metadata overrides."
+        >
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="seoTitle">SEO title</FieldLabel>
+              <Input
+                id="seoTitle"
+                name="seoTitle"
+                value={seoTitle}
+                onChange={(event) => setSeoTitle(event.currentTarget.value)}
+                maxLength={60}
+                aria-invalid={!!fieldErrors(state, "seoTitle")}
+              />
+              <FieldDescription>{seoTitleCount}/60 characters</FieldDescription>
+              {fieldErrors(state, "seoTitle") ? (
+                <FieldDescription>
+                  {fieldErrors(state, "seoTitle")}
+                </FieldDescription>
+              ) : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="seoDescription">SEO description</FieldLabel>
+              <Textarea
+                id="seoDescription"
+                name="seoDescription"
+                value={seoDescription}
+                onChange={(event) =>
+                  setSeoDescription(event.currentTarget.value)
+                }
+                maxLength={160}
+                aria-invalid={!!fieldErrors(state, "seoDescription")}
+              />
+              <FieldDescription>
+                {seoDescriptionCount}/160 characters
+              </FieldDescription>
+              {fieldErrors(state, "seoDescription") ? (
+                <FieldDescription>
+                  {fieldErrors(state, "seoDescription")}
+                </FieldDescription>
+              ) : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="canonicalUrl">Canonical URL</FieldLabel>
+              <Input
+                id="canonicalUrl"
+                name="canonicalUrl"
+                type="url"
+                value={canonicalUrl}
+                onChange={(event) => setCanonicalUrl(event.currentTarget.value)}
+                aria-invalid={!!fieldErrors(state, "canonicalUrl")}
+              />
+              {fieldErrors(state, "canonicalUrl") ? (
+                <FieldDescription>
+                  {fieldErrors(state, "canonicalUrl")}
+                </FieldDescription>
+              ) : null}
+            </Field>
+          </FieldGroup>
+        </FormSection>
+      </FormSections>
+
+      {errorMessage ? (
+        <p role="alert" className="text-sm text-destructive">
+          {errorMessage}
+        </p>
+      ) : null}
+      {state.ok ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Saved.{" "}
+          <Link href="/admin/posts" className="underline">
+            Back to posts
+          </Link>
+        </p>
+      ) : null}
+      <div className="flex items-center gap-2">
+        <SubmitButton mode={mode} />
+        {/* Pending state is exposed by React; this hidden field keeps progressive enhancement simple. */}
+        {isPending ? <span className="sr-only">Saving…</span> : null}
+        <Button
+          type="button"
+          variant="outline"
+          render={<Link href="/admin/posts" />}
+          nativeButton={false}
+        >
+          Cancel
+        </Button>
       </div>
     </form>
   )

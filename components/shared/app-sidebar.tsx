@@ -6,7 +6,7 @@ import {
   CompanySwitcher,
   type SwitcherCompany,
 } from "@/components/shared/company-switcher"
-import { NavMain, type NavItem } from "@/components/shared/nav-main"
+import { NavMain, type NavSection } from "@/components/shared/nav-main"
 import { NavUser, type NavUserData } from "@/components/shared/nav-user"
 import {
   Sidebar,
@@ -18,13 +18,13 @@ import {
 } from "@/components/ui/sidebar"
 
 export function AppSidebar({
-  navigation,
+  sections,
   companies,
   activeCompanyId,
   user,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
-  navigation: NavItem[]
+  sections: NavSection[]
   companies: SwitcherCompany[]
   activeCompanyId: string | null
   user: NavUserData
@@ -42,7 +42,7 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain navigation={navigation} />
+        <NavMain sections={sections} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />

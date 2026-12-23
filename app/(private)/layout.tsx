@@ -18,7 +18,7 @@ import {
 } from "lucide-react"
 
 import { AppSidebar } from "@/components/shared/app-sidebar"
-import type { NavItem } from "@/components/shared/nav-main"
+import type { NavSection } from "@/components/shared/nav-main"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import {
   getTenantContext,
@@ -27,107 +27,142 @@ import {
   requireSession,
 } from "@/lib/auth/session"
 
-const NAVIGATION: NavItem[] = [
+const NAVIGATION_SECTIONS: NavSection[] = [
   {
-    title: "Dashboard",
-    url: "/dashboard",
-    featureKey: "dashboard",
-    icon: <LayoutDashboardIcon />,
+    label: "Workspace",
+    items: [
+      {
+        title: "Dashboard",
+        url: "/dashboard",
+        featureKey: "dashboard",
+        icon: <LayoutDashboardIcon />,
+      },
+    ],
   },
   {
-    title: "Finance",
-    url: "/finance",
-    featureKey: "finance",
-    icon: <WalletIcon />,
+    label: "Content",
+    items: [
+      {
+        title: "Posts",
+        url: "/admin/posts",
+        featureKey: "posts",
+        icon: <FileTextIcon />,
+      },
+      {
+        title: "Tags",
+        url: "/admin/tags",
+        featureKey: "tags",
+        icon: <TagsIcon />,
+      },
+    ],
   },
   {
-    title: "Offerings",
-    url: "/admin/offerings",
-    featureKey: "offerings",
-    icon: <PackageIcon />,
+    label: "Commerce",
+    items: [
+      {
+        title: "Offerings",
+        url: "/admin/offerings",
+        featureKey: "offerings",
+        icon: <PackageIcon />,
+      },
+      {
+        title: "Workflows",
+        url: "/admin/workflows",
+        featureKey: "offerings",
+        icon: <WorkflowIcon />,
+      },
+      {
+        title: "Orders",
+        url: "/admin/orders",
+        featureKey: "orders",
+        featureKeys: ["orders", "tasks", "payments"],
+        icon: <ShoppingBagIcon />,
+      },
+      {
+        title: "My Tasks",
+        url: "/admin/tasks",
+        featureKey: "tasks",
+        icon: <ListChecksIcon />,
+      },
+      {
+        title: "Clients",
+        url: "/admin/clients",
+        featureKey: "orders",
+        icon: <ContactRoundIcon />,
+      },
+    ],
   },
   {
-    title: "Workflows",
-    url: "/admin/workflows",
-    featureKey: "offerings",
-    icon: <WorkflowIcon />,
+    label: "Finance",
+    items: [
+      {
+        title: "Overview",
+        url: "/finance",
+        featureKey: "finance",
+        icon: <WalletIcon />,
+      },
+      {
+        title: "Categories",
+        url: "/admin/finance/categories",
+        featureKey: "finance-admin",
+        icon: <FolderTreeIcon />,
+      },
+      {
+        title: "Tags",
+        url: "/admin/finance/tags",
+        featureKey: "finance-admin",
+        icon: <TagIcon />,
+      },
+    ],
   },
   {
-    title: "Orders",
-    url: "/admin/orders",
-    featureKey: "orders",
-    featureKeys: ["orders", "tasks", "payments"],
-    icon: <ShoppingBagIcon />,
+    label: "Access",
+    items: [
+      {
+        title: "Members",
+        url: "/admin/members",
+        featureKey: "users",
+        icon: <UsersIcon />,
+      },
+      {
+        title: "Roles",
+        url: "/admin/roles",
+        featureKey: "roles",
+        icon: <ShieldCheckIcon />,
+      },
+      {
+        title: "Company Settings",
+        url: "/admin/company",
+        featureKey: "company-settings",
+        icon: <Building2Icon />,
+      },
+    ],
   },
   {
-    title: "My Tasks",
-    url: "/admin/tasks",
-    featureKey: "tasks",
-    icon: <ListChecksIcon />,
-  },
-  {
-    title: "Clients",
-    url: "/admin/clients",
-    featureKey: "orders",
-    icon: <ContactRoundIcon />,
-  },
-  {
-    title: "Posts",
-    url: "/admin/posts",
-    featureKey: "posts",
-    icon: <FileTextIcon />,
-  },
-  { title: "Tags", url: "/admin/tags", featureKey: "tags", icon: <TagsIcon /> },
-  {
-    title: "Members",
-    url: "/admin/members",
-    featureKey: "users",
-    icon: <UsersIcon />,
-  },
-  {
-    title: "Roles",
-    url: "/admin/roles",
-    featureKey: "roles",
-    icon: <ShieldCheckIcon />,
-  },
-  {
-    title: "Company Settings",
-    url: "/admin/company",
-    featureKey: "company-settings",
-    icon: <Building2Icon />,
-  },
-  {
-    title: "Finance Categories",
-    url: "/admin/finance/categories",
-    featureKey: "finance-admin",
-    icon: <FolderTreeIcon />,
-  },
-  {
-    title: "Finance Tags",
-    url: "/admin/finance/tags",
-    featureKey: "finance-admin",
-    icon: <TagIcon />,
-  },
-  {
-    title: "Companies",
-    url: "/platform/companies",
-    featureKey: "platform",
-    platformOnly: true,
-    icon: <Building2Icon />,
-  },
-  {
-    title: "Finance Currencies",
-    url: "/platform/currencies",
-    featureKey: "platform",
-    platformOnly: true,
-    icon: <CoinsIcon />,
-  },
-  {
-    title: "Feature Management",
-    url: "/platform/features",
-    featureKey: "platform",
-    platformOnly: true,
-    icon: <ListIcon />,
+    label: "Platform",
+    items: [
+      {
+        title: "Companies",
+        url: "/platform/companies",
+        featureKey: "platform",
+        platformOnly: true,
+        icon: <Building2Icon />,
+      },
+      {
+        title: "Features",
+        url: "/platform/features",
+        featureKey: "platform",
+        platformOnly: true,
+        icon: <ListIcon />,
+      },
+      {
+        title: "Currencies",
+        url: "/platform/currencies",
+        featureKey: "platform",
+        platformOnly: true,
+        icon: <CoinsIcon />,
+      },
+    ],
   },
 ]
 
@@ -143,14 +178,17 @@ export default async function PrivateLayout({
     isPlatformAdmin(session.user.id),
   ])
   const enabledFeatures = new Set(tenant?.features ?? [])
-  const navigation = NAVIGATION.filter((item) =>
-    item.platformOnly
-      ? platform
-      : tenant !== null &&
-        (item.featureKeys?.length
-          ? item.featureKeys.some((key) => enabledFeatures.has(key))
-          : enabledFeatures.has(item.featureKey))
-  )
+  const sections = NAVIGATION_SECTIONS.map((section) => ({
+    label: section.label,
+    items: section.items.filter((item) =>
+      item.platformOnly
+        ? platform
+        : tenant !== null &&
+          (item.featureKeys?.length
+            ? item.featureKeys.some((key) => enabledFeatures.has(key))
+            : enabledFeatures.has(item.featureKey))
+    ),
+  })).filter((section) => section.items.length > 0)
 
   return (
     <SidebarProvider
@@ -163,7 +201,7 @@ export default async function PrivateLayout({
     >
       <AppSidebar
         variant="inset"
-        navigation={navigation}
+        sections={sections}
         companies={companies}
         activeCompanyId={tenant?.companyId ?? null}
         user={{

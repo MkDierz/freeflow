@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { FieldCombobox } from "@/components/shared/field-combobox"
+import { MoneyInput } from "@/components/shared/money-input"
 import { Switch } from "@/components/ui/switch"
 
 export type WalletFormInitialValue = {
@@ -154,16 +155,14 @@ export function WalletForm({
 
             <Field>
               <FieldLabel htmlFor="initialBalance">Initial balance</FieldLabel>
-              <Input
+              <MoneyInput
                 id="initialBalance"
                 name="initialBalance"
                 value={initialBalance}
+                onChange={setInitialBalance}
+                decimalPlaces={selectedCurrency?.decimalPlaces ?? 0}
+                symbol={selectedCurrency?.symbol}
                 disabled={mode === "edit" && hasTransactions}
-                onChange={(event) =>
-                  setInitialBalance(event.currentTarget.value)
-                }
-                inputMode="decimal"
-                required={mode === "create"}
                 aria-invalid={!!fieldErrors(state, "initialBalance")}
               />
               {mode === "edit" && hasTransactions ? (

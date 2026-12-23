@@ -110,3 +110,25 @@ export function formatSignedMoney(
     currency
   )}`
 }
+
+/**
+ * Display-only grouping for money form inputs: `100000` -> `100,000`,
+ * `1234.5` -> `1,234.5`. Pure string work — no JS number math.
+ */
+export function formatMoneyInput(raw: string, decimalPlaces = 0): string {
+  const [intRaw = "", fracRaw = ""] = raw.replace(/,/g, "").trim().split(".")
+  const intPart = intRaw.replace(/\D/g, "").replace(/^0+(?=\d)/, "")
+  const grouped = groupThousands(intPart)
+  if (decimalPlaces <= 0) return grouped
+  const frac = fracRaw.replace(/\D/g, "").slice(0, decimalPlaces)
+  return frac ? `${grouped}.${frac}` : grouped
+}
+
+/** Strip input grouping separators back to a canonical decimal string. */
+export function parseMoneyInput(display: string): string {
+  const cleaned = display.replace(/,/g, "").replace(/\s/g, "")
+  if (!/^\d*(?:\.\d*)?$/.test(cleaned)) return ""
+  const [intPart = "", fracPart] = cleaned.split(".")
+  const int = intPart.replace(/^0+(?=\d)/, "")
+  return fracPart !== undefined ? `${int || "0"}.${fracPart}` : int
+}

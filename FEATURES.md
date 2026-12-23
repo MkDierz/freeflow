@@ -43,6 +43,7 @@ Canonical term: **posts** (not "blog").
 - **Page headers** (`SiteHeader`) with title, an optional back arrow to the parent table on create/edit/detail pages, and optional right-side actions.
 - **Reusable server data tables** (`ServerDataTable`) used by Posts, Tags, Users, Roles, Features: server-side filtering/sorting/pagination, all state in URL query params (survives reload), page-size selector.
 - **Searchable combobox pickers** (`FieldCombobox`, shadcn/Base UI Combobox) for all value dropdowns — currencies, categories, roles, visibilities, workflow templates, order actions, table filters, company switcher, post filters. Options filter as you type with a checkmark and empty state; action/delete menus remain `DropdownMenu`.
+- **Formatted money inputs** (`MoneyInput`): offering price, transaction amount/source amount, and wallet initial balance show a currency prefix and thousands separators (e.g. `Rp 100,000`) while submitting the canonical raw decimal string via a hidden field — server-side `Prisma.Decimal` math and validation are unchanged.
 
 ### Shared table filter UX
 

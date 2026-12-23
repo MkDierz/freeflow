@@ -9,6 +9,7 @@ import { loadWorkflowTemplateGraphAction } from "@/lib/actions/workflows"
 import { slugify } from "@/lib/content"
 import type { WorkflowTemplateOption } from "@/lib/commerce/workflow-templates"
 import { FieldCombobox } from "@/components/shared/field-combobox"
+import { MoneyInput } from "@/components/shared/money-input"
 import { UploadCoverButton } from "@/components/shared/upload-cover-button"
 import {
   WorkflowBuilder,
@@ -378,16 +379,16 @@ export function OfferingForm({
                     ? `(${currency.code}, ${currency.decimalPlaces} decimals)`
                     : ""}
                 </FieldLabel>
-                <Input
+                <MoneyInput
                   id="offering-price"
                   value={price}
-                  onChange={(e) => setPrice(e.target.value)}
+                  onChange={setPrice}
+                  decimalPlaces={currency?.decimalPlaces ?? 0}
+                  symbol={currency?.symbol}
                   disabled={isPending}
-                  inputMode="decimal"
                   placeholder={
-                    currency?.decimalPlaces === 0 ? "50000" : "49.99"
+                    currency?.decimalPlaces === 0 ? "50,000" : "49.99"
                   }
-                  required
                 />
                 {err("price")}
               </Field>

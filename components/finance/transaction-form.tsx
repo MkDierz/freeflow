@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { FieldCombobox } from "@/components/shared/field-combobox"
+import { MoneyInput } from "@/components/shared/money-input"
 
 export type TransactionWalletOption = {
   id: string
@@ -362,13 +363,13 @@ export function TransactionForm({
             {txnMode === "single" ? (
               <Field>
                 <FieldLabel htmlFor="amount">Amount</FieldLabel>
-                <Input
+                <MoneyInput
                   id="amount"
                   name="amount"
                   value={amount}
-                  onChange={(event) => setAmount(event.currentTarget.value)}
-                  inputMode="decimal"
-                  required
+                  onChange={setAmount}
+                  decimalPlaces={amountCurrency?.decimalPlaces ?? 0}
+                  symbol={amountCurrency?.currencyCode}
                   aria-invalid={!!fieldErrors(state, "amount")}
                 />
                 {amountCurrency ? (
@@ -388,15 +389,13 @@ export function TransactionForm({
               <>
                 <Field>
                   <FieldLabel htmlFor="sourceAmount">Amount taken</FieldLabel>
-                  <Input
+                  <MoneyInput
                     id="sourceAmount"
                     name="sourceAmount"
                     value={sourceAmount}
-                    onChange={(event) =>
-                      setSourceAmount(event.currentTarget.value)
-                    }
-                    inputMode="decimal"
-                    required
+                    onChange={setSourceAmount}
+                    decimalPlaces={amountCurrency?.decimalPlaces ?? 0}
+                    symbol={amountCurrency?.currencyCode}
                     aria-invalid={!!fieldErrors(state, "sourceAmount")}
                   />
                   {fieldErrors(state, "sourceAmount") ? (

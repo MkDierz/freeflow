@@ -2,7 +2,10 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ExternalLinkIcon } from "lucide-react"
 
-import { PostForm, type PostFormInitialValue } from "@/components/posts/post-form"
+import {
+  PostForm,
+  type PostFormInitialValue,
+} from "@/components/posts/post-form"
 import { SiteHeader } from "@/components/shared/site-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -54,7 +57,7 @@ export default async function EditPostPage({
 
   return (
     <>
-      <SiteHeader title="Edit Post">
+      <SiteHeader title="Edit Post" backHref="/admin/posts">
         <Badge variant="secondary" className="h-7">
           {views} {views === 1 ? "view" : "views"}
         </Badge>

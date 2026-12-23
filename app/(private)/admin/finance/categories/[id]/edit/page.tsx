@@ -29,7 +29,7 @@ export default async function EditMasterCategoryPage({
 
   return (
     <>
-      <SiteHeader title="Edit Category">
+      <SiteHeader title="Edit Category" backHref="/admin/finance/categories">
         {category.isSystem ? (
           <Badge variant="secondary" className="h-7">
             System

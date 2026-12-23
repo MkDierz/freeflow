@@ -1,13 +1,18 @@
 import type { ReactNode } from "react"
+import Link from "next/link"
+import { ArrowLeftIcon } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 
 export function SiteHeader({
   title,
+  backHref,
   children,
 }: {
   title: string
+  backHref?: string
   children?: ReactNode
 }) {
   return (
@@ -18,6 +23,17 @@ export function SiteHeader({
           orientation="vertical"
           className="mx-2 h-4 data-vertical:self-auto"
         />
+        {backHref ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            render={<Link href={backHref} aria-label="Back" title="Back" />}
+            nativeButton={false}
+            className="-ml-1 shrink-0"
+          >
+            <ArrowLeftIcon aria-hidden="true" />
+          </Button>
+        ) : null}
         <h1 className="truncate text-base font-medium">{title}</h1>
         {children ? (
           <div className="ml-auto flex shrink-0 items-center gap-2">

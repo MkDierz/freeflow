@@ -97,7 +97,7 @@ export default async function EditTransactionPage({
 
   return (
     <>
-      <SiteHeader title="Edit Transaction">
+      <SiteHeader title="Edit Transaction" backHref="/finance/transactions">
         <Badge variant="secondary" className="h-7">
           {transaction.type}
         </Badge>

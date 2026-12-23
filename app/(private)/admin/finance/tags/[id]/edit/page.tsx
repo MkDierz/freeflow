@@ -18,7 +18,7 @@ export default async function EditMasterFinanceTagPage({
 
   return (
     <>
-      <SiteHeader title="Edit Tag">
+      <SiteHeader title="Edit Tag" backHref="/admin/finance/tags">
         {tag.isSystem ? (
           <Badge variant="secondary" className="h-7">
             System

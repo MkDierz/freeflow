@@ -44,7 +44,7 @@ Canonical term: **posts** (not "blog").
 - **Reusable server data tables** (`ServerDataTable`) used by Posts, Tags, Users, Roles, Features: server-side filtering/sorting/pagination, all state in URL query params (survives reload), page-size selector.
 - **Searchable combobox pickers** (`FieldCombobox`, shadcn/Base UI Combobox) for all value dropdowns — currencies, categories, roles, visibilities, workflow templates, order actions, table filters, company switcher, post filters. Options filter as you type with a checkmark and empty state; action/delete menus remain `DropdownMenu`.
 - **Formatted money inputs** (`MoneyInput`): offering price, transaction amount/source amount, and wallet initial balance show a currency prefix and thousands separators (e.g. `Rp 100,000`) while submitting the canonical raw decimal string via a hidden field — server-side `Prisma.Decimal` math and validation are unchanged.
-- **Sectioned long forms** (`FormSections` + `useScrollSpy`): sticky section rail (horizontal chips on mobile) with scrollspy highlight and smooth jump, used on PostForm (Content / Publishing & tags / Cover image / SEO overrides) and Company Settings (Company / Blog / Branding). All sections stay in one form so server validation errors appear in place.
+- **Sectioned long forms** (`FormSections` + `useScrollSpy`): sticky section rail (horizontal chips on mobile) with scrollspy highlight and smooth jump, used on PostForm (Content / Publishing & tags / Cover image / SEO overrides), Company Settings (Company / Blog / Branding), and OfferingForm (Details / Cover image / Price & processing / Bundle components when applicable / Workflow). All sections stay in one form so server validation errors appear in place.
 
 ### Shared table filter UX
 

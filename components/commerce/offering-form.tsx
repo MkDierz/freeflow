@@ -10,6 +10,7 @@ import { slugify } from "@/lib/content"
 import type { WorkflowTemplateOption } from "@/lib/commerce/workflow-templates"
 import { FieldCombobox } from "@/components/shared/field-combobox"
 import { MoneyInput } from "@/components/shared/money-input"
+import { FormSection, FormSections } from "@/components/shared/form-sections"
 import { UploadCoverButton } from "@/components/shared/upload-cover-button"
 import {
   WorkflowBuilder,
@@ -18,7 +19,13 @@ import {
   type WorkflowBuilderTransition,
 } from "@/components/commerce/workflow-builder"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  CoinsIcon,
+  FileTextIcon,
+  ImageIcon,
+  LayersIcon,
+  WorkflowIcon,
+} from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -237,125 +244,161 @@ export function OfferingForm({
       <p className="text-sm text-destructive">{fieldErrors[key]}</p>
     ) : null
 
+  const sections = [
+    {
+      id: "offering-details",
+      label: "Details",
+      icon: <FileTextIcon className="size-4" />,
+    },
+    {
+      id: "offering-cover",
+      label: "Cover image",
+      icon: <ImageIcon className="size-4" />,
+    },
+    {
+      id: "offering-price",
+      label: "Price & processing",
+      icon: <CoinsIcon className="size-4" />,
+    },
+    ...(type === "BUNDLE"
+      ? [
+          {
+            id: "offering-bundle",
+            label: "Bundle components",
+            icon: <LayersIcon className="size-4" />,
+          },
+        ]
+      : []),
+    {
+      id: "offering-workflow",
+      label: "Workflow",
+      icon: <WorkflowIcon className="size-4" />,
+    },
+  ]
+
   return (
     <div className="flex flex-col gap-4">
-      <FieldGroup>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="offering-title">Title</FieldLabel>
-            <Input
-              id="offering-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              disabled={isPending}
-              required
-            />
-            {err("title")}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="offering-slug">
-              Slug (blank = from title)
-            </FieldLabel>
-            <Input
-              id="offering-slug"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              disabled={isPending}
-              placeholder={slugify(title) || "my-offering"}
-            />
-            {err("slug")}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="offering-type">Type</FieldLabel>
-            <FieldCombobox
-              id="offering-type"
-              options={[
-                { value: "PRODUCT", label: "Product" },
-                { value: "SERVICE", label: "Service" },
-                { value: "BUNDLE", label: "Bundle" },
-              ]}
-              value={type}
-              onChange={setType}
-              disabled={isPending}
-            />
-            {err("type")}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="offering-sort">Sort order</FieldLabel>
-            <Input
-              id="offering-sort"
-              type="number"
-              min={0}
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              disabled={isPending}
-            />
-          </Field>
-        </div>
-
-        <Field>
-          <FieldLabel htmlFor="offering-summary">Summary</FieldLabel>
-          <Textarea
-            id="offering-summary"
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-            disabled={isPending}
-            rows={2}
-            required
-          />
-          {err("summary")}
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="offering-description">
-            Description (HTML kept: headings, lists, links…)
-          </FieldLabel>
-          <Textarea
-            id="offering-description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            disabled={isPending}
-            rows={6}
-            required
-          />
-          {err("description")}
-        </Field>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="offering-cover">Cover image</FieldLabel>
-            <div className="flex flex-wrap items-start gap-2">
-              <Input
-                id="offering-cover"
-                value={coverImage}
-                onChange={(e) => setCoverImage(e.target.value)}
-                disabled={isPending}
-                placeholder="https://…"
-                className="min-w-0 flex-1"
-              />
-              <UploadCoverButton
-                domain="offerings"
-                onUploaded={setCoverImage}
-              />
+      <FormSections sections={sections}>
+        <FormSection id="offering-details" title="Details">
+          <FieldGroup>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="offering-title">Title</FieldLabel>
+                <Input
+                  id="offering-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  disabled={isPending}
+                  required
+                />
+                {err("title")}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="offering-slug">
+                  Slug (blank = from title)
+                </FieldLabel>
+                <Input
+                  id="offering-slug"
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  disabled={isPending}
+                  placeholder={slugify(title) || "my-offering"}
+                />
+                {err("slug")}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="offering-type">Type</FieldLabel>
+                <FieldCombobox
+                  id="offering-type"
+                  options={[
+                    { value: "PRODUCT", label: "Product" },
+                    { value: "SERVICE", label: "Service" },
+                    { value: "BUNDLE", label: "Bundle" },
+                  ]}
+                  value={type}
+                  onChange={setType}
+                  disabled={isPending}
+                />
+                {err("type")}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="offering-sort">Sort order</FieldLabel>
+                <Input
+                  id="offering-sort"
+                  type="number"
+                  min={0}
+                  value={sortOrder}
+                  onChange={(e) => setSortOrder(e.target.value)}
+                  disabled={isPending}
+                />
+              </Field>
             </div>
-            {err("coverImage")}
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="offering-cover-alt">Cover alt text</FieldLabel>
-            <Input
-              id="offering-cover-alt"
-              value={coverImageAlt}
-              onChange={(e) => setCoverImageAlt(e.target.value)}
-              disabled={isPending}
-            />
-            {err("coverImageAlt")}
-          </Field>
-        </div>
-      </FieldGroup>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Price &amp; processing</CardTitle>
-        </CardHeader>
-        <CardContent>
+            <Field>
+              <FieldLabel htmlFor="offering-summary">Summary</FieldLabel>
+              <Textarea
+                id="offering-summary"
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                disabled={isPending}
+                rows={2}
+                required
+              />
+              {err("summary")}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="offering-description">
+                Description (HTML kept: headings, lists, links…)
+              </FieldLabel>
+              <Textarea
+                id="offering-description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                disabled={isPending}
+                rows={6}
+                required
+              />
+              {err("description")}
+            </Field>
+          </FieldGroup>
+        </FormSection>
+
+        <FormSection id="offering-cover" title="Cover image">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="offering-cover">Cover image</FieldLabel>
+              <div className="flex flex-wrap items-start gap-2">
+                <Input
+                  id="offering-cover"
+                  value={coverImage}
+                  onChange={(e) => setCoverImage(e.target.value)}
+                  disabled={isPending}
+                  placeholder="https://…"
+                  className="min-w-0 flex-1"
+                />
+                <UploadCoverButton
+                  domain="offerings"
+                  onUploaded={setCoverImage}
+                />
+              </div>
+              {err("coverImage")}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="offering-cover-alt">
+                Cover alt text
+              </FieldLabel>
+              <Input
+                id="offering-cover-alt"
+                value={coverImageAlt}
+                onChange={(e) => setCoverImageAlt(e.target.value)}
+                disabled={isPending}
+              />
+              {err("coverImageAlt")}
+            </Field>
+          </div>
+        </FormSection>
+
+        <FormSection id="offering-price" title="Price &amp; processing">
           <FieldGroup>
             <div className="grid gap-4 md:grid-cols-2">
               <Field>
@@ -450,149 +493,143 @@ export function OfferingForm({
               Featured in storefront
             </label>
           </FieldGroup>
-        </CardContent>
-      </Card>
+        </FormSection>
 
-      {type === "BUNDLE" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Bundle components</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            {componentOptions.length ? (
-              componentOptions.map((c) => (
-                <label key={c.id} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={componentIds.includes(c.id)}
-                    onCheckedChange={(checked) => {
-                      setComponentIds((prev) =>
-                        checked === true
-                          ? [...prev, c.id]
-                          : prev.filter((id) => id !== c.id)
-                      )
-                    }}
-                    disabled={isPending}
-                  />
-                  {c.title}{" "}
-                  <span className="text-muted-foreground">
-                    ({c.type} · {c.status})
-                  </span>
-                </label>
-              ))
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No non-bundle offerings yet. Create and publish the component
-                products/services first.
-              </p>
-            )}
-            {err("componentIds")}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Workflow</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={workflowMode === "custom" ? "default" : "outline"}
-              disabled={isPending}
-              onClick={() => setWorkflowMode("custom")}
-            >
-              Custom workflow
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={workflowMode === "template" ? "default" : "outline"}
-              disabled={isPending}
-              onClick={() => setWorkflowMode("template")}
-            >
-              Use a template
-            </Button>
-          </div>
-          {workflowMode === "template" ? (
-            templates.length ? (
-              <div className="flex flex-col gap-3">
-                <Field>
-                  <FieldLabel htmlFor="offering-workflow-template">
-                    Workflow template
-                  </FieldLabel>
-                  <FieldCombobox
-                    id="offering-workflow-template"
-                    options={[
-                      { value: "", label: "Choose a template…" },
-                      ...templates.map((t) => ({
-                        value: t.id,
-                        label: `${t.name} (${t.stepCount} ${
-                          t.stepCount === 1 ? "step" : "steps"
-                        })`,
-                      })),
-                    ]}
-                    value={templateId}
-                    onChange={setTemplateId}
-                    disabled={isPending}
-                  />
-                </Field>
-                {err("workflowTemplateId")}
-                <p className="text-sm text-muted-foreground">
-                  Orders from this offering run the template&apos;s steps.
-                  Template edits apply here too — orders keep their own
-                  snapshot.
-                </p>
-                {templateId ? (
-                  <div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
+        {type === "BUNDLE" ? (
+          <FormSection id="offering-bundle" title="Bundle components">
+            <div className="flex flex-col gap-2">
+              {componentOptions.length ? (
+                componentOptions.map((c) => (
+                  <label key={c.id} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={componentIds.includes(c.id)}
+                      onCheckedChange={(checked) => {
+                        setComponentIds((prev) =>
+                          checked === true
+                            ? [...prev, c.id]
+                            : prev.filter((id) => id !== c.id)
+                        )
+                      }}
                       disabled={isPending}
-                      onClick={copyTemplateToCustom}
-                    >
-                      Copy template to custom
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No workflow templates yet. Create one under{" "}
-                <Link
-                  href="/admin/workflows/new"
-                  className="font-medium hover:underline"
-                >
-                  Workflows
-                </Link>
-                , or switch to a custom workflow.
-              </p>
-            )
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">
-                Steps run in order on each order. Add transitions to loop back —
-                e.g. a client-review <em>Decline</em> transition pointing at the
-                Design step, or Bug fixing → Testing. Orders keep a snapshot of
-                this workflow, so edits only affect new orders.
-              </p>
-              <WorkflowBuilder
-                steps={steps}
-                transitions={transitions}
-                onChange={(nextSteps, nextTransitions) => {
-                  setSteps(nextSteps)
-                  setTransitions(nextTransitions)
-                }}
+                    />
+                    {c.title}{" "}
+                    <span className="text-muted-foreground">
+                      ({c.type} · {c.status})
+                    </span>
+                  </label>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No non-bundle offerings yet. Create and publish the component
+                  products/services first.
+                </p>
+              )}
+              {err("componentIds")}
+            </div>
+          </FormSection>
+        ) : null}
+
+        <FormSection id="offering-workflow" title="Workflow">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={workflowMode === "custom" ? "default" : "outline"}
                 disabled={isPending}
-                stepsError={fieldErrors.workflowSteps}
-                transitionsError={fieldErrors.workflowTransitions}
-              />
-            </>
-          )}
-        </CardContent>
-      </Card>
+                onClick={() => setWorkflowMode("custom")}
+              >
+                Custom workflow
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={workflowMode === "template" ? "default" : "outline"}
+                disabled={isPending}
+                onClick={() => setWorkflowMode("template")}
+              >
+                Use a template
+              </Button>
+            </div>
+            {workflowMode === "template" ? (
+              templates.length ? (
+                <div className="flex flex-col gap-3">
+                  <Field>
+                    <FieldLabel htmlFor="offering-workflow-template">
+                      Workflow template
+                    </FieldLabel>
+                    <FieldCombobox
+                      id="offering-workflow-template"
+                      options={[
+                        { value: "", label: "Choose a template…" },
+                        ...templates.map((t) => ({
+                          value: t.id,
+                          label: `${t.name} (${t.stepCount} ${
+                            t.stepCount === 1 ? "step" : "steps"
+                          })`,
+                        })),
+                      ]}
+                      value={templateId}
+                      onChange={setTemplateId}
+                      disabled={isPending}
+                    />
+                  </Field>
+                  {err("workflowTemplateId")}
+                  <p className="text-sm text-muted-foreground">
+                    Orders from this offering run the template&apos;s steps.
+                    Template edits apply here too — orders keep their own
+                    snapshot.
+                  </p>
+                  {templateId ? (
+                    <div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isPending}
+                        onClick={copyTemplateToCustom}
+                      >
+                        Copy template to custom
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No workflow templates yet. Create one under{" "}
+                  <Link
+                    href="/admin/workflows/new"
+                    className="font-medium hover:underline"
+                  >
+                    Workflows
+                  </Link>
+                  , or switch to a custom workflow.
+                </p>
+              )
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Steps run in order on each order. Add transitions to loop back
+                  — e.g. a client-review <em>Decline</em> transition pointing at
+                  the Design step, or Bug fixing → Testing. Orders keep a
+                  snapshot of this workflow, so edits only affect new orders.
+                </p>
+                <WorkflowBuilder
+                  steps={steps}
+                  transitions={transitions}
+                  onChange={(nextSteps, nextTransitions) => {
+                    setSteps(nextSteps)
+                    setTransitions(nextTransitions)
+                  }}
+                  disabled={isPending}
+                  stepsError={fieldErrors.workflowSteps}
+                  transitionsError={fieldErrors.workflowTransitions}
+                />
+              </>
+            )}
+          </div>
+        </FormSection>
+      </FormSections>
 
       {error ? (
         <p role="alert" className="text-sm text-destructive">

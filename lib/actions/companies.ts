@@ -204,7 +204,7 @@ export async function addMember(
         disabled: user.disabled,
       },
     })
-    revalidatePath("/admin/users")
+    revalidatePath("/admin/members")
     revalidatePath("/", "layout")
     return { ok: true, id: user.id }
   } catch {

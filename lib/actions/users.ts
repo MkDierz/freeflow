@@ -14,7 +14,7 @@ function safeError(formError: string): ActionResult {
 class MemberMutationError extends Error {}
 
 function revalidateMemberPaths() {
-  revalidatePath("/admin/users")
+  revalidatePath("/admin/members")
   revalidatePath("/admin/roles")
   revalidatePath("/platform/features")
   revalidatePath("/dashboard")
@@ -141,7 +141,7 @@ export async function setUserDisabled(
     data: { disabled, updatedAt: new Date() },
   })
 
-  revalidatePath("/admin/users")
+  revalidatePath("/admin/members")
   revalidatePath("/dashboard")
   revalidatePath("/", "layout")
   return { ok: true, id: userId }

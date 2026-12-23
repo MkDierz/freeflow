@@ -41,7 +41,7 @@ export default async function Page({
                 <AlertDescription>
                   Your account is signed in, but your company role does not have
                   access to this page. Ask a company admin to check your
-                  membership role under <code>/admin/users</code>.
+                  membership role under <code>/admin/members</code>.
                 </AlertDescription>
               </Alert>
             ) : null}

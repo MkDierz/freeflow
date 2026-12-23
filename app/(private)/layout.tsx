@@ -80,7 +80,7 @@ const NAVIGATION: NavItem[] = [
   { title: "Tags", url: "/admin/tags", featureKey: "tags", icon: <TagsIcon /> },
   {
     title: "Members",
-    url: "/admin/users",
+    url: "/admin/members",
     featureKey: "users",
     icon: <UsersIcon />,
   },

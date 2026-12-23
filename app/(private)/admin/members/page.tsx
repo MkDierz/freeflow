@@ -216,7 +216,7 @@ export default async function AdminUsersPage({
           <ServerDataTable
             title="Members"
             description="Review company members, their role, + membership access."
-            basePath="/admin/users"
+            basePath="/admin/members"
             currentParams={currentParams}
             columns={columns}
             result={result}
